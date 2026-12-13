@@ -3,108 +3,156 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Live Telemetry</title>
+<title>Live Timing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,700;1,900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#06080c; --panel:#0d1118; --line:#1b2230; --grid:#151b26;
-  --fg:#eef2f7; --mute:#6c778a; --dim:#323b4b;
-  --thr:#2fe08a; --brk:#ff4b5c; --clt:#5aa8ff; --accent:#ffc400; --best:#b56cff; --ref:#7d889b;
+  --bg:#0b0b11; --panel:#15151e; --panel2:#1e1e2a; --line:#2a2a37; --grid:#23232e;
+  --fg:#ffffff; --mute:#8b8b9c; --dim:#3b3b4a;
+  --red:#e10600; --purple:#b138dd; --green:#16d96b; --yellow:#ffd60a; --blue:#2f8cff;
+  --thr:var(--green); --brk:var(--red); --clt:var(--blue); --best:var(--purple); --accent:var(--red);
   --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
-  --sans:"Inter",system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;
+  --sans:"Titillium Web","Segoe UI",system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans)}
-body{padding:14px 16px 20px;max-width:1600px;margin:0 auto}
-.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.label{font-size:10.5px;font-weight:600;letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
+body{padding:0 18px 22px;max-width:1640px;margin:0 auto}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:4px;background:var(--red);z-index:5}
+.num{font-family:var(--sans);font-variant-numeric:tabular-nums;font-weight:700}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.label{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
 
-/* header */
-header{display:flex;align-items:center;gap:18px;padding:4px 2px 14px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap}
-.live{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;padding:5px 10px;border-radius:999px;background:#151a22;color:var(--mute)}
-.live i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
-.live.on{color:#ff6b6b;background:#2a1013}.live.on i{background:#ff4b5c;box-shadow:0 0 10px #ff4b5c;animation:pulse 1.4s infinite}
-.live.wait{color:var(--accent);background:#2a2208}.live.wait i{background:var(--accent)}
-@keyframes pulse{50%{opacity:.35}}
-.session{display:flex;flex-direction:column;gap:2px;min-width:0}
-.session b{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.session span{font-size:12px;color:var(--mute)}
+/* ---------- header ---------- */
+header{display:flex;align-items:stretch;gap:22px;padding:22px 2px 16px;margin-bottom:14px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand .mark{font-weight:900;font-style:italic;font-size:22px;letter-spacing:-.02em;line-height:1;
+  background:var(--red);padding:6px 14px 6px 10px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.brand .title{font-weight:900;font-size:20px;letter-spacing:.04em;text-transform:uppercase;line-height:1}
+.brand .title small{display:block;font-size:10px;font-weight:700;letter-spacing:.24em;color:var(--mute);margin-top:4px}
+.session{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;padding-left:22px;border-left:1px solid var(--line)}
+.session b{font-size:19px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.session span{font-size:13px;color:var(--mute);font-weight:600}
 .spacer{flex:1}
-.hstat{text-align:right}
-.hstat .num{font-size:15px}
+.hstat{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding:0 4px}
+.hstat .num{font-size:24px;line-height:1.05}
+.hstat .num small{font-size:13px;color:var(--mute);font-weight:600}
+.live{align-self:center;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:900;font-style:italic;letter-spacing:.1em;
+  padding:6px 16px 6px 12px;background:var(--panel2);color:var(--mute);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.live.on{background:var(--red);color:#fff}.live.on i{background:#fff;animation:pulse 1.2s infinite}
+.live.wait{background:var(--yellow);color:#111}.live.wait i{background:#111}
+@keyframes pulse{50%{opacity:.25}}
 
-/* grid */
-.grid{display:grid;gap:12px;grid-template-columns:repeat(12,minmax(0,1fr))}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0;position:relative}
-.panel>.label{margin-bottom:10px;display:flex;justify-content:space-between;gap:8px}
+/* ---------- grid / panels ---------- */
+.grid{display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.panel{background:var(--panel);padding:14px 18px 16px;min-width:0;position:relative;
+  border-top:2px solid var(--line);border-right:2px solid var(--line);border-top-right-radius:14px}
+.panel.hot{border-color:var(--red)}
+.panel>.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;min-height:18px}
+.panel>.head h2{margin:0;font-size:14px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;line-height:1}
 .s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
-@media (max-width:1100px){.s3,.s4,.s5{grid-column:span 6}.s7,.s8{grid-column:span 12}}
-@media (max-width:680px){.grid>*{grid-column:span 12 !important}body{padding:10px}.hstat.sess{display:none}}
+@media (max-width:1150px){.s3,.s4,.s5{grid-column:span 6}.s7,.s8{grid-column:span 12}}
+@media (max-width:700px){.grid>*{grid-column:span 12 !important}body{padding:0 10px 14px}.hstat.sess,.session{display:none}}
 
-/* main gauge */
-.leds{display:grid;grid-template-columns:repeat(14,1fr);gap:5px;margin-bottom:14px}
-.leds i{height:12px;border-radius:3px;background:#161c26;transition:background .05s}
-.leds.flash i{background:#5aa8ff !important;box-shadow:0 0 12px #5aa8ff}
-.main{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.speed{font-size:84px;font-weight:700;line-height:.9}
-.speed small,.rpm small{font-size:13px;color:var(--mute);font-family:var(--sans);font-weight:600;margin-left:6px;letter-spacing:.08em}
-.gear{font-size:116px;font-weight:800;line-height:.85;min-width:1.1ch;text-align:center;color:var(--fg)}
-.rpm{font-size:26px;font-weight:600;margin-top:10px;color:#c9d1dc}
+/* ---------- speed / gear / rev lights ---------- */
+.leds{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;margin-bottom:16px;padding:6px;background:#0c0c12;border-radius:6px}
+.leds i{height:12px;border-radius:50%/60%;background:#1f1f2a;transition:background .05s}
+.leds.flash i{background:var(--blue) !important;box-shadow:0 0 12px var(--blue)}
+.panel.hot{display:flex;flex-direction:column}
+.main{flex:1;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.speed{font-size:96px;font-weight:900;font-style:italic;line-height:.82;letter-spacing:-.02em}
+.unit{font-size:13px;color:var(--mute);font-weight:700;font-style:normal;letter-spacing:.14em;margin-left:8px}
+.rpmrow{display:flex;align-items:baseline;gap:4px;margin-top:14px}
+.rpm{font-size:26px;color:#d8d8e2}
+.gearbox{width:118px;height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:var(--fg);color:#0b0b11;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.gearbox .label{color:#55556a;font-size:10px}
+.gear{font-size:96px;font-weight:900;line-height:.9}
 
-/* delta */
-.delta{font-size:64px;font-weight:700;line-height:1;margin:6px 0 14px}
-.pos{color:var(--brk)}.neg{color:var(--thr)}
-.dbar{height:10px;background:#141a24;border-radius:5px;position:relative;overflow:hidden}
-.dbar::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--dim)}
+/* ---------- delta ---------- */
+.delta{font-size:68px;font-weight:900;font-style:italic;line-height:1;margin:6px 0 16px;letter-spacing:-.02em}
+.pos{color:var(--yellow)}.neg{color:var(--green)}
+.dbar{height:10px;background:#0f0f16;position:relative;overflow:hidden}
+.dbar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--mute)}
 .dbar i{position:absolute;top:0;bottom:0}
-.dscale{display:flex;justify-content:space-between;font-size:10px;color:var(--mute);margin-top:5px}
+.dscale{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:6px;font-weight:600}
+.chip{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.08em;padding:3px 8px;background:var(--panel2);color:var(--mute)}
+.chip.purple{background:var(--purple);color:#fff}.chip.green{background:var(--green);color:#06210f}.chip.yellow{background:var(--yellow);color:#211b00}
 
-/* laps */
-.times{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;align-items:baseline}
-.times span{font-size:12px;color:var(--mute)}
+/* ---------- timing ---------- */
+.times{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
+.times span{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
 .times .num{font-size:22px;text-align:right}
-.times .cur{font-size:30px;font-weight:600}
-.times .best{color:var(--best)}
+.times .cur{font-size:38px;font-weight:900;line-height:1.05}
+.times .best{color:var(--purple)}
+.sectors{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}
+.sec{background:var(--panel2);padding:7px 9px 8px;border-top:3px solid var(--dim)}
+.sec .label{font-size:10px}
+.sec .num{font-size:18px;margin-top:2px;color:#cfcfda}
+.sec.purple{border-color:var(--purple)}.sec.purple .num{color:var(--purple)}
+.sec.green{border-color:var(--green)}.sec.green .num{color:var(--green)}
+.sec.yellow{border-color:var(--yellow)}.sec.yellow .num{color:var(--yellow)}
+.sec.run{border-color:var(--fg)}.sec.run .num{color:var(--fg)}
+.minis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.minis>div{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.minis i{height:6px}
+.minis i{background:#262632}
+.minis i.purple{background:var(--purple)}.minis i.green{background:var(--green)}.minis i.yellow{background:var(--yellow)}
+.minis i.none{background:#9a9aab}.minis i.now{background:var(--fg);animation:pulse .8s infinite}
 
-/* pedals */
-.pedals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;height:170px}
-.ped{display:flex;flex-direction:column;align-items:center;gap:7px}
-.tube{flex:1;width:100%;max-width:54px;background:#121823;border-radius:9px;position:relative;overflow:hidden}
-.tube i{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:0 0 9px 9px}
-.ped .num{font-size:15px}
+/* ---------- inputs ---------- */
+.bars{display:flex;flex-direction:column;gap:14px;padding-top:4px}
+.bar .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.bar .num{font-size:20px}
+.bar .num small{font-size:11px;color:var(--mute);margin-left:2px}
+.track{height:16px;background:#0f0f16;position:relative;overflow:hidden}
+.track i{position:absolute;left:0;top:0;bottom:0;width:0}
+.track::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#0b0b1199 calc(10% - 1px) 10%)}
 
-/* canvases */
+/* ---------- canvases ---------- */
 canvas{display:block;width:100%}
 #wheel,#gmeter{height:170px}
-#map{height:330px}
-#spd{height:180px}
+#map{height:340px}
+#spd{height:190px}
 #inp{height:110px;margin-top:8px}
-.legend{display:flex;gap:14px;font-size:11px;color:var(--mute);letter-spacing:0;text-transform:none;font-weight:500}
-.legend b{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mute);font-weight:600}
+.legend b{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
 .twin{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
-.cap{text-align:center;font-size:13px;margin-top:4px}
+.cap{text-align:center;font-size:18px;margin-top:4px}
 
-/* lap table */
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{font-size:10px;font-weight:600;letter-spacing:.12em;color:var(--mute);text-align:right;padding:0 6px 8px}
-th:first-child,td:first-child{text-align:left}
-td{padding:7px 6px;border-top:1px solid var(--grid);text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
-tr.b td{color:var(--best)}
-tr.b td:first-child::after{content:"BEST";font-family:var(--sans);font-size:9px;font-weight:700;letter-spacing:.1em;margin-left:8px;padding:2px 5px;border-radius:4px;background:#2a1840}
-.scroll{max-height:300px;overflow:auto}
-.empty{color:var(--mute);font-size:13px;padding:14px 0}
-
-/* car strip */
-.strip{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 14px}
+/* ---------- car ---------- */
+.strip{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 14px}
 .strip .wide{grid-column:span 2}
-.stat .num{font-size:24px;font-weight:600;margin-top:4px}
-.stat small{font-size:12px;color:var(--mute);margin-left:4px}
-.fbar{height:6px;background:#141a24;border-radius:3px;overflow:hidden;margin-top:8px}
-.fbar i{display:block;height:100%;background:var(--clt)}
+.stat .num{font-size:26px;margin-top:2px;line-height:1.1}
+.stat small{font-size:12px;color:var(--mute);margin-left:4px;font-weight:600}
+.fbar{height:8px;background:#0f0f16;overflow:hidden;margin-top:8px}
+.fbar i{display:block;height:100%;background:var(--fg)}
+
+/* ---------- lap table (timing tower) ---------- */
+table{width:100%;border-collapse:separate;border-spacing:0 3px;font-size:14px}
+th{font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--mute);text-align:right;padding:0 10px 4px;text-transform:uppercase}
+th:first-child,td:first-child{text-align:left}
+td{padding:7px 10px;background:var(--panel2);text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
+td:first-child{border-left:4px solid var(--dim);font-family:var(--sans);font-weight:900;font-size:15px;width:1%}
+td.t{font-weight:700;color:#fff}
+td.purple{color:var(--purple)}td.green{color:var(--green)}td.yellow{color:var(--yellow)}
+tr.pb td:first-child{border-left-color:var(--green)}
+tr.b td:first-child{border-left-color:var(--purple)}
+tr.b td.t{color:var(--purple)}
+tr.b td:first-child::after{content:"FASTEST";font-size:9.5px;font-weight:900;letter-spacing:.1em;margin-left:10px;padding:2px 6px;background:var(--purple);color:#fff;vertical-align:2px}
+.scroll{max-height:320px;overflow:auto}
+.empty{color:var(--mute);font-size:14px;padding:14px 0;font-weight:600}
 </style>
 </head>
 <body>
 <header>
-  <div class="live" id="live"><i></i><span id="liveText">OFFLINE</span></div>
+  <div class="brand">
+    <div class="mark">iR</div>
+    <div class="title">Live Timing<small>Telemetry</small></div>
+  </div>
   <div class="session">
     <b id="track">—</b>
     <span id="car">車両情報待ち</span>
@@ -112,52 +160,55 @@ tr.b td:first-child::after{content:"BEST";font-family:var(--sans);font-size:9px;
   <div class="spacer"></div>
   <div class="hstat"><div class="label">Lap</div><div class="num" id="lapNo">—</div></div>
   <div class="hstat sess"><div class="label">Session</div><div class="num" id="sess">—</div></div>
+  <div class="live" id="live"><i></i><span id="liveText">OFFLINE</span></div>
 </header>
 
 <div class="grid">
   <!-- Speed / Gear / RPM -->
-  <section class="panel s5">
+  <section class="panel hot s5">
     <div class="leds" id="leds"></div>
     <div class="main">
       <div>
-        <div class="speed num"><span id="speed">0</span><small>KM/H</small></div>
-        <div class="rpm num"><span id="rpm">0</span><small>RPM</small></div>
+        <div class="speed num"><span id="speed">0</span><span class="unit">KM/H</span></div>
+        <div class="rpmrow"><span class="rpm num" id="rpm">0</span><span class="unit">RPM</span></div>
       </div>
-      <div class="gear num" id="gear">N</div>
+      <div class="gearbox"><div class="label">Gear</div><div class="gear num" id="gear">N</div></div>
     </div>
   </section>
 
   <!-- Delta -->
   <section class="panel s3">
-    <div class="label"><span>Delta to best</span></div>
+    <div class="head"><h2>Delta</h2><span class="chip" id="dChip">TO BEST</span></div>
     <div class="delta num" id="delta">—</div>
     <div class="dbar"><i id="dbar"></i></div>
-    <div class="dscale num"><span>-1.0</span><span>0</span><span>+1.0</span></div>
+    <div class="dscale num"><span>−1.0</span><span>0</span><span>+1.0</span></div>
   </section>
 
-  <!-- Lap times -->
+  <!-- Timing -->
   <section class="panel s4">
-    <div class="label"><span>Lap times</span></div>
+    <div class="head"><h2>Timing</h2><span class="legend"><span><b style="background:var(--purple)"></b>最速</span><span><b style="background:var(--green)"></b>更新</span><span><b style="background:var(--yellow)"></b>遅い</span></span></div>
     <div class="times">
-      <span>現在</span><div class="num cur" id="tCur">--:--.---</div>
-      <span>前周</span><div class="num" id="tLast">--:--.---</div>
-      <span>ベスト</span><div class="num best" id="tBest">--:--.---</div>
+      <span>Current</span><div class="num cur" id="tCur">--:--.---</div>
+      <span>Last</span><div class="num" id="tLast">--:--.---</div>
+      <span>Best</span><div class="num best" id="tBest">--:--.---</div>
     </div>
+    <div class="sectors" id="secs"></div>
+    <div class="minis" id="minis"></div>
   </section>
 
   <!-- Pedals -->
   <section class="panel s3">
-    <div class="label"><span>Inputs</span></div>
-    <div class="pedals">
-      <div class="ped"><div class="tube"><i id="pThr" style="background:var(--thr)"></i></div><div class="num" id="vThr">0</div><div class="label">THR</div></div>
-      <div class="ped"><div class="tube"><i id="pBrk" style="background:var(--brk)"></i></div><div class="num" id="vBrk">0</div><div class="label">BRK</div></div>
-      <div class="ped"><div class="tube"><i id="pClt" style="background:var(--clt)"></i></div><div class="num" id="vClt">0</div><div class="label">CLT</div></div>
+    <div class="head"><h2>Inputs</h2></div>
+    <div class="bars">
+      <div class="bar"><div class="top"><span class="label">Throttle</span><span class="num"><span id="vThr">0</span><small>%</small></span></div><div class="track"><i id="pThr" style="background:var(--thr)"></i></div></div>
+      <div class="bar"><div class="top"><span class="label">Brake</span><span class="num"><span id="vBrk">0</span><small>%</small></span></div><div class="track"><i id="pBrk" style="background:var(--brk)"></i></div></div>
+      <div class="bar"><div class="top"><span class="label">Clutch</span><span class="num"><span id="vClt">0</span><small>%</small></span></div><div class="track"><i id="pClt" style="background:var(--clt)"></i></div></div>
     </div>
   </section>
 
   <!-- Steering + G -->
   <section class="panel s5">
-    <div class="label"><span>Steering</span><span>G-Force</span></div>
+    <div class="head"><h2>Steering</h2><h2>G-Force</h2></div>
     <div class="twin">
       <div><canvas id="wheel"></canvas><div class="cap num" id="steer">0°</div></div>
       <div><canvas id="gmeter"></canvas><div class="cap num" id="gval">0.00 G</div></div>
@@ -166,7 +217,7 @@ tr.b td:first-child::after{content:"BEST";font-family:var(--sans);font-size:9px;
 
   <!-- Car -->
   <section class="panel s4">
-    <div class="label"><span>Car</span></div>
+    <div class="head"><h2>Car status</h2></div>
     <div class="strip">
       <div class="stat wide"><div class="label">Fuel</div><div class="num"><span id="fuel">—</span><small>L</small></div><div class="fbar"><i id="fuelBar"></i></div></div>
       <div class="stat"><div class="label">L / Lap</div><div class="num"><span id="fpl">—</span></div></div>
@@ -178,8 +229,8 @@ tr.b td:first-child::after{content:"BEST";font-family:var(--sans);font-size:9px;
 
   <!-- Distance charts -->
   <section class="panel s7">
-    <div class="label">
-      <span>Speed by lap distance</span>
+    <div class="head">
+      <h2>Speed trace</h2>
       <span class="legend"><span><b style="background:var(--fg)"></b>今周</span><span><b style="background:var(--best)"></b><span id="refName">ベスト周</span></span></span>
     </div>
     <canvas id="spd"></canvas>
@@ -188,19 +239,19 @@ tr.b td:first-child::after{content:"BEST";font-family:var(--sans);font-size:9px;
 
   <!-- Track map -->
   <section class="panel s5">
-    <div class="label">
-      <span>Track</span>
-      <span class="legend"><span><b style="background:var(--thr)"></b>アクセル</span><span><b style="background:var(--brk)"></b>ブレーキ</span><span><b style="background:#9aa4b5"></b>惰性</span></span>
+    <div class="head">
+      <h2>Track</h2>
+      <span class="legend"><span><b style="background:var(--thr)"></b>アクセル</span><span><b style="background:var(--brk)"></b>ブレーキ</span><span><b style="background:#9a9aab"></b>惰性</span></span>
     </div>
     <canvas id="map"></canvas>
   </section>
 
   <!-- Lap list -->
   <section class="panel s12">
-    <div class="label"><span>Lap history</span></div>
+    <div class="head"><h2>Lap history</h2></div>
     <div class="scroll">
       <table>
-        <thead><tr><th>Lap</th><th>Time</th><th>Δ Best</th><th>Fuel used</th><th>Top speed</th></tr></thead>
+        <thead><tr><th>Lap</th><th>Time</th><th>S1</th><th>S2</th><th>S3</th><th>Gap</th><th>Fuel used</th><th>Top speed</th></tr></thead>
         <tbody id="laps"></tbody>
       </table>
       <div class="empty" id="lapsEmpty">まだ完了した周はありません</div>
@@ -212,25 +263,62 @@ tr.b td:first-child::after{content:"BEST";font-family:var(--sans);font-size:9px;
 const $ = id => document.getElementById(id);
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v || 0));
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const C = { thr: css('--thr'), brk: css('--brk'), best: css('--best'), fg: css('--fg'), grid: css('--grid'),
-            mute: css('--mute'), accent: css('--accent'), dim: css('--dim') };
+const C = { thr: css('--green'), brk: css('--red'), best: css('--purple'), fg: css('--fg'), grid: css('--grid'),
+            mute: css('--mute'), red: css('--red'), dim: css('--dim'), green: css('--green'),
+            purple: css('--purple'), blue: css('--blue'), line: css('--line') };
+const FONT = '"Titillium Web",system-ui,sans-serif';
+
+// コースを距離で 3 セクター × 8 ミニセクターに分割（iRacing の公式セクターではなく等分）
+const SEC = 3, PER = 8, MINI = SEC * PER;
 
 // ---------- state ----------
 let S;
 function reset() {
   S = { d: null, meta: null, last: 0, open: false, offline: false,
-        laps: new Map(), done: [], best: null, lastSeen: null, curLap: null, g: [] };
+        laps: new Map(), done: [], best: null, lastSeen: null, curLap: null, g: [],
+        miniBest: Array(MINI).fill(Infinity), secBest: Array(SEC).fill(Infinity) };
 }
 reset();
 
-const LED_N = 14;
+const LED_N = 15;
 $('leds').innerHTML = '<i></i>'.repeat(LED_N);
 const leds = [...$('leds').children];
+$('secs').innerHTML = [1, 2, 3].map(i => `<div class="sec" id="sec${i - 1}"><div class="label">Sector ${i}</div><div class="num" id="secT${i - 1}">--.---</div></div>`).join('');
+$('minis').innerHTML = [0, 1, 2].map(s => '<div>' + '<i></i>'.repeat(PER) + '</div>').join('');
+const minis = [...$('minis').querySelectorAll('i')];
 
 function lapObj(n) {
   if (!S.laps.has(n)) S.laps.set(n, { pts: [], fuelStart: null, top: 0 });
   return S.laps.get(n);
 }
+
+// 距離 p（0〜1）を通過した時刻を点列から線形補間。未到達なら null
+function timeAt(pts, p) {
+  if (p <= 0) return 0;
+  let lo = 0, hi = pts.length - 1;
+  if (hi < 0 || pts[hi].p < p) return null;
+  if (pts[0].p >= p) return pts[0].t * p / pts[0].p;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; pts[m].p < p ? lo = m : hi = m; }
+  const a = pts[lo], b = pts[hi];
+  return a.t + (b.t - a.t) * (p - a.p) / (b.p - a.p);
+}
+// ミニセクターごとの所要時間（未到達は null）
+function miniTimes(pts, lapTime) {
+  const P = lapTime ? [...pts, { p: 1, t: lapTime }] : pts;
+  const out = [];
+  let prev = 0;
+  for (let i = 1; i <= MINI; i++) {
+    const t = timeAt(P, i / MINI);
+    if (t == null) { out.push(null); prev = null; continue; }
+    out.push(prev == null ? null : t - prev);
+    prev = t;
+  }
+  return out;
+}
+const sumSec = (m, s) => {
+  const part = m.slice(s * PER, s * PER + PER);
+  return part.every(v => v != null) ? part.reduce((a, b) => a + b, 0) : null;
+};
 
 function onFrame(d) {
   S.d = d;
@@ -245,7 +333,7 @@ function onFrame(d) {
   if (d.IsOnTrack && d.LapDistPct >= 0) {
     const prev = o.pts[o.pts.length - 1];
     if (!prev || d.LapDistPct > prev.p)
-      o.pts.push({ p: d.LapDistPct, s: kmh, th: d.Throttle, br: d.Brake, la: d.Lat, lo: d.Lon });
+      o.pts.push({ p: d.LapDistPct, t: d.LapCurrentLapTime, s: kmh, th: d.Throttle, br: d.Brake, la: d.Lat, lo: d.Lon });
     o.top = Math.max(o.top, kmh);
   }
   // 周回完了（LapLastLapTime が更新されたら前の周を確定）
@@ -255,8 +343,17 @@ function onFrame(d) {
     if (!first && d.LapLastLapTime > 0) {
       const n = d.Lap - 1, lo = S.laps.get(n);
       const used = lo && lo.fuelStart != null ? lo.fuelStart - d.FuelLevel : null;
-      S.done.push({ lap: n, time: d.LapLastLapTime, fuel: used > 0 ? used : null, top: lo ? lo.top : null });
-      if (!S.best || d.LapLastLapTime < S.best.time) S.best = { lap: n, time: d.LapLastLapTime };
+      // 周の最初から最後まで記録できた周だけセクターを計算
+      const full = lo && lo.pts.length > 30 && lo.pts[0].p < 0.03 && lo.pts[lo.pts.length - 1].p > 0.97;
+      const mini = full ? miniTimes(lo.pts, d.LapLastLapTime) : null;
+      const secs = mini ? [0, 1, 2].map(s => sumSec(mini, s)) : [null, null, null];
+      const secPb = secs.map((v, i) => v != null && v < S.secBest[i]);
+      secs.forEach((v, i) => { if (v != null) S.secBest[i] = Math.min(S.secBest[i], v); });
+      if (mini) mini.forEach((v, i) => { if (v != null) S.miniBest[i] = Math.min(S.miniBest[i], v); });
+      const pb = !S.best || d.LapLastLapTime < S.best.time;
+      S.done.push({ lap: n, time: d.LapLastLapTime, fuel: used > 0 ? used : null, top: lo ? lo.top : null,
+                    mini, secs, secPb, pb });
+      if (pb) S.best = { lap: n, time: d.LapLastLapTime };
       renderLaps();
     }
   }
@@ -285,6 +382,7 @@ function fmt(t) {
   const m = Math.floor(t / 60), s = t - m * 60;
   return `${m}:${s.toFixed(3).padStart(6, '0')}`;
 }
+const fmtS = t => t == null ? '--.---' : t >= 60 ? fmt(t) : t.toFixed(3);
 function fit(c) {
   const r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
   const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
@@ -299,6 +397,14 @@ function refLap() {
   const last = S.done[S.done.length - 1];
   if (last) { const o = S.laps.get(last.lap); if (o && o.pts.length > 30) return { o, name: `前周 (L${last.lap})` }; }
   return null;
+}
+// F1 の配色: 紫 = セッション最速, 緑 = 自己ベスト更新 / 前周より速い, 黄 = 遅い
+function colorOf(v, best, prev) {
+  if (v == null) return '';
+  if (!isFinite(best)) return 'none';
+  if (v <= best + 1e-6) return 'purple';
+  if (prev != null && v < prev) return 'green';
+  return 'yellow';
 }
 
 // ---------- render ----------
@@ -319,7 +425,7 @@ function render() {
   const st = d.SessionTime || 0;
   $('sess').textContent = `${Math.floor(st / 3600)}:${String(Math.floor(st / 60) % 60).padStart(2, '0')}:${String(Math.floor(st) % 60).padStart(2, '0')}`;
 
-  // speed / rpm / gear / leds
+  // speed / rpm / gear / rev lights（F1 のステアリングと同じ 緑→赤→紫）
   $('speed').textContent = Math.round(d.Speed * 3.6);
   $('rpm').textContent = Math.round(d.RPM).toLocaleString('en-US');
   $('gear').textContent = d.Gear === -1 ? 'R' : d.Gear === 0 ? 'N' : d.Gear;
@@ -328,7 +434,7 @@ function render() {
   const lit = clamp((d.RPM - start) / (shift - start)) * LED_N;
   $('leds').classList.toggle('flash', d.RPM >= shift && (Date.now() / 90 | 0) % 2 === 0);
   leds.forEach((el, i) => {
-    const col = i < LED_N * 0.45 ? C.thr : i < LED_N * 0.8 ? C.accent : C.brk;
+    const col = i < 5 ? C.green : i < 10 ? C.red : C.purple;
     el.style.background = i < lit ? col : '';
   });
 
@@ -337,8 +443,10 @@ function render() {
   const hasDelta = dl != null && d.LapBestLapTime > 0;
   $('delta').textContent = hasDelta ? (dl > 0 ? '+' : dl < 0 ? '−' : '') + Math.abs(dl).toFixed(3) : '—';
   $('delta').className = 'delta num ' + (hasDelta ? (dl > 0 ? 'pos' : 'neg') : '');
+  $('dChip').className = 'chip ' + (hasDelta ? (dl > 0 ? 'yellow' : 'green') : '');
+  $('dChip').textContent = hasDelta ? (dl > 0 ? 'SLOWER' : 'FASTER') : 'TO BEST';
   const db = $('dbar'), w = clamp(Math.abs(dl || 0)) * 50;
-  db.style.background = dl > 0 ? C.brk : C.thr;
+  db.style.background = dl > 0 ? css('--yellow') : C.green;
   db.style.width = (hasDelta ? w : 0) + '%';
   db.style.left = dl > 0 ? '50%' : (50 - w) + '%';
 
@@ -346,10 +454,11 @@ function render() {
   $('tCur').textContent = fmt(d.LapCurrentLapTime);
   $('tLast').textContent = fmt(d.LapLastLapTime);
   $('tBest').textContent = fmt(d.LapBestLapTime);
+  renderSectors(d);
 
   // pedals
   for (const [k, v] of [['Thr', d.Throttle], ['Brk', d.Brake], ['Clt', d.Clutch]]) {
-    $('p' + k).style.height = clamp(v) * 100 + '%';
+    $('p' + k).style.width = clamp(v) * 100 + '%';
     $('v' + k).textContent = Math.round(clamp(v) * 100);
   }
 
@@ -376,20 +485,46 @@ function render() {
   drawMap(ref, d);
 }
 
+// 今周のセクター / ミニセクター（周の頭から記録できているときだけ色を付ける）
+let secKey = '';
+function renderSectors(d) {
+  const o = S.laps.get(d.Lap);
+  const ok = o && o.pts.length && o.pts[0].p < 0.03;
+  const m = ok ? miniTimes(o.pts) : Array(MINI).fill(null);
+  const prev = S.done.length ? S.done[S.done.length - 1] : null;
+  const now = Math.min(MINI - 1, Math.floor(clamp(d.LapDistPct) * MINI));
+  const cls = m.map((v, i) => v == null ? (i === now ? 'now' : '') : colorOf(v, S.miniBest[i], prev && prev.mini ? prev.mini[i] : null));
+  const curSec = Math.floor(now / PER);
+  const sec = [0, 1, 2].map(s => {
+    const v = sumSec(m, s);
+    if (v != null) return [colorOf(v, S.secBest[s], prev ? prev.secs[s] : null), fmtS(v)];
+    if (s === curSec && ok) {
+      const t0 = timeAt(o.pts, s / SEC);
+      return ['run', t0 != null ? fmtS(Math.max(0, d.LapCurrentLapTime - t0)) : '--.---'];
+    }
+    return ['', '--.---'];
+  });
+  const key = cls.join() + sec.flat().join();
+  if (key === secKey) return;
+  secKey = key;
+  minis.forEach((el, i) => { el.className = cls[i]; });
+  sec.forEach(([c, t], s) => { $('sec' + s).className = 'sec ' + c; $('secT' + s).textContent = t; });
+}
+
 function drawWheel(a) {
   const [x, w, h] = fit($('wheel'));
   const r = Math.min(w, h) / 2 - 12;
   x.save(); x.translate(w / 2, h / 2);
-  x.strokeStyle = '#1a2130'; x.lineWidth = 4;
+  x.strokeStyle = C.line; x.lineWidth = 3;
   x.beginPath(); x.arc(0, 0, r + 7, 0, Math.PI * 2); x.stroke();
   x.rotate(-a);
   x.lineCap = 'round';
-  x.strokeStyle = '#2b3445'; x.lineWidth = 13;
+  x.strokeStyle = '#34344a'; x.lineWidth = 13;
   x.beginPath(); x.arc(0, 0, r - 4, 0, Math.PI * 2); x.stroke();
-  x.strokeStyle = '#3a4559'; x.lineWidth = 9;
+  x.strokeStyle = '#4a4a62'; x.lineWidth = 9;
   x.beginPath(); x.moveTo(-r + 6, 4); x.lineTo(-r * .3, 6); x.moveTo(r - 6, 4); x.lineTo(r * .3, 6); x.moveTo(0, r * .35); x.lineTo(0, r - 6); x.stroke();
-  x.fillStyle = '#1f2735'; x.beginPath(); x.arc(0, 4, r * .32, 0, Math.PI * 2); x.fill();
-  x.fillStyle = C.accent; x.beginPath(); x.roundRect(-5, -r - 10, 10, 16, 3); x.fill();
+  x.fillStyle = '#26263a'; x.beginPath(); x.arc(0, 4, r * .32, 0, Math.PI * 2); x.fill();
+  x.fillStyle = C.red; x.beginPath(); x.roundRect(-5, -r - 10, 10, 16, 2); x.fill();
   x.restore();
 }
 
@@ -399,17 +534,17 @@ function drawG() {
   x.strokeStyle = C.grid; x.lineWidth = 1;
   for (const g of [0.5, 1, 1.5, 2]) { x.beginPath(); x.arc(cx, cy, R * g / max, 0, Math.PI * 2); x.stroke(); }
   x.beginPath(); x.moveTo(cx - R, cy); x.lineTo(cx + R, cy); x.moveTo(cx, cy - R); x.lineTo(cx, cy + R); x.stroke();
-  x.fillStyle = C.mute; x.font = '10px ui-monospace,monospace'; x.fillText('1G', cx + R / 2 + 3, cy - 3);
+  x.fillStyle = C.mute; x.font = `600 11px ${FONT}`; x.fillText('1G', cx + R / 2 + 3, cy - 4);
   const P = ([gl, gn]) => [cx - clamp(gl, -max, max) * R / max, cy - clamp(gn, -max, max) * R / max];
   S.g.forEach((g, i) => {
     const [px, py] = P(g);
-    x.fillStyle = `rgba(255,196,0,${(i / S.g.length) * .35})`;
+    x.fillStyle = `rgba(225,6,0,${(i / S.g.length) * .45})`;
     x.beginPath(); x.arc(px, py, 3, 0, Math.PI * 2); x.fill();
   });
   if (S.g.length) {
     const [px, py] = P(S.g[S.g.length - 1]);
-    x.shadowColor = C.accent; x.shadowBlur = 12; x.fillStyle = C.accent;
-    x.beginPath(); x.arc(px, py, 6.5, 0, Math.PI * 2); x.fill(); x.shadowBlur = 0;
+    x.fillStyle = C.fg; x.beginPath(); x.arc(px, py, 7, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = C.red; x.lineWidth = 3; x.stroke();
   }
 }
 
@@ -417,17 +552,25 @@ function drawDist(ref) {
   const cur = S.d ? S.laps.get(S.d.Lap) : null;
   // speed
   let [x, w, h] = fit($('spd'));
-  const pad = { l: 34, r: 6, t: 6, b: 16 };
+  const pad = { l: 34, r: 6, t: 16, b: 18 };
   const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
   const all = [...(ref ? ref.o.pts : []), ...(cur ? cur.pts : [])];
   const top = Math.max(100, Math.ceil(Math.max(0, ...all.map(p => p.s)) / 50) * 50);
-  x.font = '10px ui-monospace,monospace'; x.fillStyle = C.mute; x.strokeStyle = C.grid; x.lineWidth = 1;
+  x.font = `600 11px ${FONT}`; x.fillStyle = C.mute; x.strokeStyle = C.grid; x.lineWidth = 1;
   for (let v = 0; v <= top; v += 50) {
     const y = pad.t + ih - v / top * ih;
     x.beginPath(); x.moveTo(pad.l, y); x.lineTo(w - pad.r, y); x.stroke();
-    x.fillText(String(v), 2, y + 3);
+    x.fillText(String(v), 2, y + 4);
   }
-  for (let i = 0; i <= 4; i++) x.fillText(`${i * 25}%`, pad.l + iw * i / 4 - (i === 4 ? 26 : 0), h - 2);
+  for (let i = 0; i <= 4; i++) x.fillText(`${i * 25}%`, pad.l + iw * i / 4 - (i === 4 ? 26 : 0), h - 3);
+  // セクター境界
+  x.setLineDash([3, 4]); x.strokeStyle = C.dim;
+  for (let s = 0; s < SEC; s++) {
+    const X = pad.l + iw * s / SEC;
+    if (s) { x.beginPath(); x.moveTo(X, pad.t); x.lineTo(X, pad.t + ih); x.stroke(); }
+    x.fillStyle = C.mute; x.font = `700 10px ${FONT}`; x.fillText(`S${s + 1}`, X + 5, 10);
+  }
+  x.setLineDash([]);
   const line = (pts, key, color, lw, alpha, ox, oy, sw, sh, norm) => {
     if (!pts || pts.length < 2) return;
     x.globalAlpha = alpha; x.strokeStyle = color; x.lineWidth = lw; x.lineJoin = 'round';
@@ -435,19 +578,19 @@ function drawDist(ref) {
     pts.forEach((p, i) => { const X = ox + p.p * sw, Y = oy + sh - clamp(norm(p[key])) * sh; i ? x.lineTo(X, Y) : x.moveTo(X, Y); });
     x.stroke(); x.globalAlpha = 1;
   };
-  line(ref && ref.o.pts, 's', C.best, 2, .85, pad.l, pad.t, iw, ih, v => v / top);
+  line(ref && ref.o.pts, 's', C.best, 2, .9, pad.l, pad.t, iw, ih, v => v / top);
   line(cur && cur.pts, 's', C.fg, 2.2, 1, pad.l, pad.t, iw, ih, v => v / top);
   if (S.d) { // position marker
     const X = pad.l + clamp(S.d.LapDistPct) * iw;
-    x.strokeStyle = C.accent; x.globalAlpha = .6; x.beginPath(); x.moveTo(X, pad.t); x.lineTo(X, pad.t + ih); x.stroke(); x.globalAlpha = 1;
+    x.strokeStyle = C.red; x.lineWidth = 2; x.beginPath(); x.moveTo(X, pad.t); x.lineTo(X, pad.t + ih); x.stroke();
   }
 
   // inputs
   [x, w, h] = fit($('inp'));
   const ih2 = h - 4;
-  x.fillStyle = C.mute; x.font = '10px ui-monospace,monospace';
-  x.fillText('THR', 2, 12); x.fillStyle = C.mute; x.fillText('BRK', 2, h - 4);
-  x.strokeStyle = C.grid; x.beginPath(); x.moveTo(pad.l, 2 + ih2 / 2); x.lineTo(w - pad.r, 2 + ih2 / 2); x.stroke();
+  x.fillStyle = C.mute; x.font = `700 10px ${FONT}`;
+  x.fillText('THR', 2, 12); x.fillText('BRK', 2, h - 4);
+  x.strokeStyle = C.grid; x.lineWidth = 1; x.beginPath(); x.moveTo(pad.l, 2 + ih2 / 2); x.lineTo(w - pad.r, 2 + ih2 / 2); x.stroke();
   const half = ih2 / 2 - 2;
   line(ref && ref.o.pts, 'th', C.thr, 1.5, .35, pad.l, 2, iw, half, v => v);
   line(cur && cur.pts, 'th', C.thr, 2, 1, pad.l, 2, iw, half, v => v);
@@ -468,42 +611,54 @@ function drawMap(ref, d) {
   const outline = ref ? ref.o.pts : (cur ? cur.pts : []);
   const pts = [...outline, ...(cur ? cur.pts : [])].filter(p => p.la);
   if (pts.length < 2) {
-    x.fillStyle = C.mute; x.font = '13px system-ui'; x.textAlign = 'center';
+    x.fillStyle = C.mute; x.font = `600 14px ${FONT}`; x.textAlign = 'center';
     x.fillText('走行するとコース形状が描かれます', w / 2, h / 2); x.textAlign = 'left';
     return;
   }
   const k = Math.cos(pts[0].la * Math.PI / 180);
   let a = Infinity, b = -Infinity, c = Infinity, e = -Infinity;
   for (const p of pts) { const X = p.lo * k; a = Math.min(a, X); b = Math.max(b, X); c = Math.min(c, p.la); e = Math.max(e, p.la); }
-  const pad = 22, dx = (b - a) || 1e-9, dy = (e - c) || 1e-9;
+  const pad = 24, dx = (b - a) || 1e-9, dy = (e - c) || 1e-9;
   const s = Math.min((w - 2 * pad) / dx, (h - 2 * pad) / dy);
   const ox = (w - dx * s) / 2, oy = (h - dy * s) / 2;
   const T = p => [ox + (p.lo * k - a) * s, h - oy - (p.la - c) * s];
+  const path = arr => { x.beginPath(); arr.forEach((p, i) => { const [X, Y] = T(p); i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); };
 
   x.lineCap = 'round'; x.lineJoin = 'round';
-  // コース外形（参照周）
-  x.strokeStyle = '#1c2432'; x.lineWidth = 14;
-  x.beginPath(); outline.forEach((p, i) => { const [X, Y] = T(p); i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.stroke();
-  // スタート/フィニッシュ
+  // コース外形（参照周）: 白い縁取り + 暗い路面
+  x.strokeStyle = '#3a3a4c'; x.lineWidth = 16; path(outline); x.stroke();
+  x.strokeStyle = '#1c1c27'; x.lineWidth = 11; path(outline); x.stroke();
+  // セクター境界
+  if (outline.length > 30) {
+    for (let sct = 1; sct < SEC; sct++) {
+      const p = outline.find(q => q.p >= sct / SEC);
+      if (!p || !p.la) continue;
+      const [X, Y] = T(p);
+      x.fillStyle = C.fg; x.font = `900 11px ${FONT}`; x.fillText(`S${sct + 1}`, X + 10, Y - 8);
+      x.fillStyle = C.mute; x.beginPath(); x.arc(X, Y, 3.5, 0, Math.PI * 2); x.fill();
+    }
+  }
+  // スタート/フィニッシュ（チェッカー）
   if (outline.length) {
     const [X, Y] = T(outline[0]);
-    x.fillStyle = C.fg; x.fillRect(X - 2, Y - 9, 4, 18);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
+      x.fillStyle = (i + j) % 2 ? '#111' : C.fg; x.fillRect(X - 4 + j * 4, Y - 8 + i * 4, 4, 4);
+    }
   }
   // 今周（入力で色分け）
   if (cur && cur.pts.length > 1) {
     x.lineWidth = 4;
     for (let i = 1; i < cur.pts.length; i++) {
       const p = cur.pts[i], q = cur.pts[i - 1];
-      x.strokeStyle = p.br > 0.05 ? C.brk : p.th > 0.6 ? C.thr : '#9aa4b5';
+      x.strokeStyle = p.br > 0.05 ? C.brk : p.th > 0.6 ? C.thr : '#9a9aab';
       const [X1, Y1] = T(q), [X2, Y2] = T(p);
       x.beginPath(); x.moveTo(X1, Y1); x.lineTo(X2, Y2); x.stroke();
     }
   }
   if (d.Lat) {
     const [X, Y] = T({ la: d.Lat, lo: d.Lon });
-    x.shadowColor = C.accent; x.shadowBlur = 16; x.fillStyle = C.accent;
-    x.beginPath(); x.arc(X, Y, 7, 0, Math.PI * 2); x.fill(); x.shadowBlur = 0;
-    x.strokeStyle = '#06080c'; x.lineWidth = 2; x.stroke();
+    x.fillStyle = C.fg; x.beginPath(); x.arc(X, Y, 8, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = C.red; x.lineWidth = 3.5; x.stroke();
   }
 }
 
@@ -513,7 +668,11 @@ function renderLaps() {
   $('laps').innerHTML = rows.map(l => {
     const isBest = S.best && l.lap === S.best.lap;
     const diff = S.best ? l.time - S.best.time : 0;
-    return `<tr class="${isBest ? 'b' : ''}"><td>L${l.lap}</td><td>${fmt(l.time)}</td>` +
+    const sc = l.secs.map((v, i) => {
+      const c = v == null ? '' : v <= S.secBest[i] + 1e-6 ? 'purple' : l.secPb[i] ? 'green' : 'yellow';
+      return `<td class="${c}">${fmtS(v)}</td>`;
+    }).join('');
+    return `<tr class="${isBest ? 'b' : l.pb ? 'pb' : ''}"><td>${l.lap}</td><td class="t">${fmt(l.time)}</td>${sc}` +
       `<td>${isBest ? '—' : '+' + diff.toFixed(3)}</td><td>${l.fuel ? l.fuel.toFixed(2) + ' L' : '—'}</td>` +
       `<td>${l.top ? Math.round(l.top) + ' km/h' : '—'}</td></tr>`;
   }).join('');
