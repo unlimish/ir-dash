@@ -6,15 +6,16 @@
 <title>Live Timing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,700;1,900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Michroma&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0b0b11; --panel:#15151e; --panel2:#1e1e2a; --line:#2a2a37; --grid:#23232e;
-  --fg:#ffffff; --mute:#8b8b9c; --dim:#3b3b4a;
+  --fg:#ffffff; --mute:#9a9aac; --dim:#3b3b4a;
   --red:#e10600; --purple:#b138dd; --green:#16d96b; --yellow:#ffd60a; --blue:#2f8cff;
   --thr:var(--green); --brk:var(--red); --clt:var(--blue); --best:var(--purple); --accent:var(--red);
   --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
-  --sans:"Titillium Web","Segoe UI",system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+  --wide:"Michroma","Exo 2","Segoe UI",system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;
+  --sans:"Exo 2","Segoe UI",system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans)}
@@ -22,7 +23,7 @@ body{padding:0 18px 22px;max-width:1640px;margin:0 auto}
 body::before{content:"";position:fixed;inset:0 0 auto 0;height:4px;background:var(--red);z-index:5}
 .num{font-family:var(--sans);font-variant-numeric:tabular-nums;font-weight:700}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-.label{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
+.label{font-family:var(--wide);font-size:9.5px;font-weight:400;letter-spacing:.06em;color:var(--mute);text-transform:uppercase}
 
 /* ---------- header ---------- */
 header{display:flex;align-items:stretch;gap:22px;padding:22px 2px 16px;margin-bottom:14px;flex-wrap:wrap;
@@ -30,10 +31,10 @@ header{display:flex;align-items:stretch;gap:22px;padding:22px 2px 16px;margin-bo
 .brand{display:flex;align-items:center;gap:12px}
 .brand .mark{font-weight:900;font-style:italic;font-size:22px;letter-spacing:-.02em;line-height:1;
   background:var(--red);padding:6px 14px 6px 10px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
-.brand .title{font-weight:900;font-size:20px;letter-spacing:.04em;text-transform:uppercase;line-height:1}
-.brand .title small{display:block;font-size:10px;font-weight:700;letter-spacing:.24em;color:var(--mute);margin-top:4px}
+.brand .title{font-family:var(--wide);font-weight:400;font-size:17px;letter-spacing:.02em;text-transform:uppercase;line-height:1}
+.brand .title small{display:block;font-size:8.5px;font-weight:400;letter-spacing:.2em;color:var(--mute);margin-top:4px}
 .session{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;padding-left:22px;border-left:1px solid var(--line)}
-.session b{font-size:19px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.session b{font-family:var(--wide);font-size:15px;font-weight:400;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
 .session span{font-size:13px;color:var(--mute);font-weight:600}
 .spacer{flex:1}
 .hstat{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding:0 4px}
@@ -52,7 +53,7 @@ header{display:flex;align-items:stretch;gap:22px;padding:22px 2px 16px;margin-bo
   border-top:2px solid var(--line);border-right:2px solid var(--line);border-top-right-radius:14px}
 .panel.hot{border-color:var(--red)}
 .panel>.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;min-height:18px}
-.panel>.head h2{margin:0;font-size:14px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;line-height:1}
+.panel>.head h2{margin:0;font-family:var(--wide);font-size:12px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;line-height:1}
 .s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
 @media (max-width:1150px){.s3,.s4,.s5{grid-column:span 6}.s7,.s8{grid-column:span 12}}
 @media (max-width:700px){.grid>*{grid-column:span 12 !important}body{padding:0 10px 14px}.hstat.sess,.session{display:none}}
@@ -64,7 +65,7 @@ header{display:flex;align-items:stretch;gap:22px;padding:22px 2px 16px;margin-bo
 .panel.hot{display:flex;flex-direction:column}
 .main{flex:1;display:flex;align-items:center;justify-content:space-between;gap:14px}
 .speed{font-size:96px;font-weight:900;font-style:italic;line-height:.82;letter-spacing:-.02em}
-.unit{font-size:13px;color:var(--mute);font-weight:700;font-style:normal;letter-spacing:.14em;margin-left:8px}
+.unit{font-family:var(--wide);font-size:11px;color:var(--mute);font-weight:400;font-style:normal;letter-spacing:.06em;margin-left:8px}
 .rpmrow{display:flex;align-items:baseline;gap:4px;margin-top:14px}
 .rpm{font-size:26px;color:#d8d8e2}
 .gearbox{width:118px;height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -79,12 +80,12 @@ header{display:flex;align-items:stretch;gap:22px;padding:22px 2px 16px;margin-bo
 .dbar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--mute)}
 .dbar i{position:absolute;top:0;bottom:0}
 .dscale{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:6px;font-weight:600}
-.chip{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.08em;padding:3px 8px;background:var(--panel2);color:var(--mute)}
+.chip{display:inline-block;font-family:var(--wide);font-size:9.5px;font-weight:400;letter-spacing:.04em;padding:3px 8px;background:var(--panel2);color:var(--mute)}
 .chip.purple{background:var(--purple);color:#fff}.chip.green{background:var(--green);color:#06210f}.chip.yellow{background:var(--yellow);color:#211b00}
 
 /* ---------- timing ---------- */
 .times{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
-.times span{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
+.times span{font-family:var(--wide);font-size:10px;font-weight:400;letter-spacing:.06em;color:var(--mute);text-transform:uppercase}
 .times .num{font-size:22px;text-align:right}
 .times .cur{font-size:38px;font-weight:900;line-height:1.05}
 .times .best{color:var(--purple)}
@@ -133,16 +134,16 @@ canvas{display:block;width:100%}
 
 /* ---------- lap table (timing tower) ---------- */
 table{width:100%;border-collapse:separate;border-spacing:0 3px;font-size:14px}
-th{font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--mute);text-align:right;padding:0 10px 4px;text-transform:uppercase}
+th{font-family:var(--wide);font-size:9.5px;font-weight:400;letter-spacing:.06em;color:var(--mute);text-align:right;padding:0 10px 4px;text-transform:uppercase}
 th:first-child,td:first-child{text-align:left}
-td{padding:7px 10px;background:var(--panel2);text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
+td{padding:7px 10px;background:var(--panel2);text-align:right;font-family:var(--sans);font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;white-space:nowrap}
 td:first-child{border-left:4px solid var(--dim);font-family:var(--sans);font-weight:900;font-size:15px;width:1%}
 td.t{font-weight:700;color:#fff}
 td.purple{color:var(--purple)}td.green{color:var(--green)}td.yellow{color:var(--yellow)}
 tr.pb td:first-child{border-left-color:var(--green)}
 tr.b td:first-child{border-left-color:var(--purple)}
 tr.b td.t{color:var(--purple)}
-tr.b td:first-child::after{content:"FASTEST";font-size:9.5px;font-weight:900;letter-spacing:.1em;margin-left:10px;padding:2px 6px;background:var(--purple);color:#fff;vertical-align:2px}
+tr.b td:first-child::after{content:"FASTEST";font-family:var(--wide);font-size:8.5px;font-weight:400;letter-spacing:.04em;margin-left:10px;padding:2px 6px;background:var(--purple);color:#fff;vertical-align:2px}
 .scroll{max-height:320px;overflow:auto}
 .empty{color:var(--mute);font-size:14px;padding:14px 0;font-weight:600}
 </style>
@@ -266,7 +267,8 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 const C = { thr: css('--green'), brk: css('--red'), best: css('--purple'), fg: css('--fg'), grid: css('--grid'),
             mute: css('--mute'), red: css('--red'), dim: css('--dim'), green: css('--green'),
             purple: css('--purple'), blue: css('--blue'), line: css('--line') };
-const FONT = '"Titillium Web",system-ui,sans-serif';
+const FONT = '"Exo 2",system-ui,sans-serif';
+const WIDE = 'Michroma,"Exo 2",system-ui,sans-serif';
 
 // コースを距離で 3 セクター × 8 ミニセクターに分割（iRacing の公式セクターではなく等分）
 const SEC = 3, PER = 8, MINI = SEC * PER;
@@ -568,7 +570,7 @@ function drawDist(ref) {
   for (let s = 0; s < SEC; s++) {
     const X = pad.l + iw * s / SEC;
     if (s) { x.beginPath(); x.moveTo(X, pad.t); x.lineTo(X, pad.t + ih); x.stroke(); }
-    x.fillStyle = C.mute; x.font = `700 10px ${FONT}`; x.fillText(`S${s + 1}`, X + 5, 10);
+    x.fillStyle = C.mute; x.font = `9px ${WIDE}`; x.fillText(`S${s + 1}`, X + 5, 10);
   }
   x.setLineDash([]);
   const line = (pts, key, color, lw, alpha, ox, oy, sw, sh, norm) => {
@@ -588,7 +590,7 @@ function drawDist(ref) {
   // inputs
   [x, w, h] = fit($('inp'));
   const ih2 = h - 4;
-  x.fillStyle = C.mute; x.font = `700 10px ${FONT}`;
+  x.fillStyle = C.mute; x.font = `8.5px ${WIDE}`;
   x.fillText('THR', 2, 12); x.fillText('BRK', 2, h - 4);
   x.strokeStyle = C.grid; x.lineWidth = 1; x.beginPath(); x.moveTo(pad.l, 2 + ih2 / 2); x.lineTo(w - pad.r, 2 + ih2 / 2); x.stroke();
   const half = ih2 / 2 - 2;
@@ -634,7 +636,7 @@ function drawMap(ref, d) {
       const p = outline.find(q => q.p >= sct / SEC);
       if (!p || !p.la) continue;
       const [X, Y] = T(p);
-      x.fillStyle = C.fg; x.font = `900 11px ${FONT}`; x.fillText(`S${sct + 1}`, X + 10, Y - 8);
+      x.fillStyle = C.fg; x.font = `10px ${WIDE}`; x.fillText(`S${sct + 1}`, X + 10, Y - 8);
       x.fillStyle = C.mute; x.beginPath(); x.arc(X, Y, 3.5, 0, Math.PI * 2); x.fill();
     }
   }
