@@ -1,0 +1,6 @@
+# サーバー (server.py)
+aiohttp>=3.9
+
+# 収集 (collector.py) — iRacing が動く Windows PC 側
+pyirsdk>=1.3
+websocket-client>=1.7
