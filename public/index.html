@@ -22,26 +22,29 @@ html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans)}
 /* 1 画面に収める: 高さをビューポートに固定し、中身はグリッドで伸縮させる */
 body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;
   padding:0 max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left))}
-body::before{content:"";position:fixed;inset:0 0 auto 0;height:3px;background:var(--red);z-index:5}
 .num{font-family:var(--sans);font-variant-numeric:tabular-nums;font-weight:700}
 .label{font-family:var(--wide);font-size:9px;font-weight:400;letter-spacing:.06em;color:var(--mute);text-transform:uppercase;white-space:nowrap}
 
 /* ---------- header ---------- */
-header{flex:none;display:flex;align-items:center;gap:20px;padding:12px 2px 8px;min-width:0}
+/* formula1.com と同じ赤いトップナビ（画面幅いっぱい） */
+header{flex:none;display:flex;align-items:center;gap:20px;min-width:0;background:var(--red);color:#fff;
+  margin:0 calc(-1 * max(12px,env(safe-area-inset-right))) 10px calc(-1 * max(12px,env(safe-area-inset-left)));
+  padding:9px max(16px,env(safe-area-inset-right)) 9px max(16px,env(safe-area-inset-left))}
+header .label{color:rgba(255,255,255,.72)}
 .brand{display:flex;align-items:center;gap:10px;flex:none}
 .brand .mark{font-weight:900;font-style:italic;font-size:19px;letter-spacing:-.02em;line-height:1;
-  background:var(--red);padding:5px 12px 5px 8px;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+  background:#fff;color:var(--red);padding:5px 12px 5px 8px;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
 .brand .title{font-family:var(--wide);font-size:14px;letter-spacing:.02em;text-transform:uppercase;line-height:1;white-space:nowrap}
-.session{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;padding-left:6px}
+.session{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;padding-left:16px;box-shadow:inset 1px 0 rgba(255,255,255,.3)}
 .session b{font-family:var(--wide);font-size:13px;font-weight:400;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
-.session span{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.session span{font-size:12px;color:rgba(255,255,255,.75);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .spacer{flex:1}
 .hstat{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
 .hstat .num{font-size:20px;line-height:1}
 .live{flex:none;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:900;font-style:italic;letter-spacing:.1em;
-  padding:5px 15px 5px 11px;background:var(--panel2);color:var(--mute);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
-.live i{width:7px;height:7px;border-radius:50%;background:var(--dim)}
-.live.on{background:var(--red);color:#fff}.live.on i{background:#fff;animation:pulse 1.2s infinite}
+  padding:5px 15px 5px 11px;background:rgba(0,0,0,.3);color:rgba(255,255,255,.75);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.live i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.5)}
+.live.on{background:#fff;color:var(--red)}.live.on i{background:var(--red);animation:pulse 1.2s infinite}
 .live.wait{background:var(--yellow);color:#111}.live.wait i{background:#111}
 @keyframes pulse{50%{opacity:.25}}
 
@@ -135,20 +138,24 @@ header{flex:none;display:flex;align-items:center;gap:20px;padding:12px 2px 8px;m
 
 /* ---------- lap table ---------- */
 .scroll{flex:1;min-height:0;overflow:auto;margin:0 -4px;padding:0 4px}
-table{width:100%;border-collapse:separate;border-spacing:0 3px;font-size:13px}
-th{position:sticky;top:0;background:var(--panel);z-index:1;font-family:var(--wide);font-size:8.5px;font-weight:400;letter-spacing:.06em;color:var(--mute);text-align:right;padding:0 7px 4px;text-transform:uppercase;white-space:nowrap}
+/* formula1.com の結果表のように、塗りの行ではなく区切り線で並べる */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;background:var(--panel);z-index:1;font-family:var(--wide);font-size:8.5px;font-weight:400;letter-spacing:.06em;color:var(--mute);text-align:right;padding:2px 8px 7px;text-transform:uppercase;white-space:nowrap;box-shadow:inset 0 -1px var(--line)}
 th:first-child,td:first-child{text-align:left}
-td{padding:4px 7px;background:var(--panel2);text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
-td:first-child{border-left:4px solid var(--dim);font-weight:900;width:1%}
+td{padding:7px 8px;border-bottom:1px solid var(--grid);text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+td:first-child{font-weight:900;width:1%;padding-left:14px;position:relative}
+td:first-child::before{content:"";position:absolute;left:2px;top:7px;bottom:7px;width:4px;border-radius:2px;background:var(--dim)}
+tbody tr:hover td{background:var(--panel2)}
 td.t{font-weight:700;color:#fff}
 td.purple{color:var(--purple)}td.green{color:var(--green)}td.yellow{color:var(--yellow)}
-tr.pb td:first-child{border-left-color:var(--green)}
-tr.b td:first-child{border-left-color:var(--purple)}
+tr.pb td:first-child::before{background:var(--green)}
+tr.b td:first-child::before{background:var(--purple)}
 tr.b td.t{color:var(--purple)}
+tr.b td.t::before{content:"FASTEST";font-family:var(--wide);font-size:7.5px;letter-spacing:.04em;padding:2px 5px;margin-right:8px;background:var(--purple);color:#fff;vertical-align:2px}
 .empty{color:var(--mute);font-size:13px;padding:10px 0;font-weight:600}
 
 /* 履歴パネルが狭いとき（iPad 横など）は最高速の列を省く */
-@media (max-width:1300px){.col-top{display:none}}
+@media (max-width:1300px){.col-top,tr.b td.t::before{display:none}}
 /* 縦長（iPad 縦）: 2 段目にトレース、3 段目にコース図と履歴、下段 4 枚 */
 @media (orientation:portrait) and (min-width:700px){
   .dash{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto 1fr 1.3fr auto;
