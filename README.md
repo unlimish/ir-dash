@@ -90,9 +90,10 @@ Every panel adapts to the size of the slot it's in. The layout is saved in the b
 
 Open the **Timing** tab in the header (or add `#timing` to the URL). It shows every car in the session, similar to F1 Dash.
 
-- **Leaderboard**: position, number (coloured by car class), driver, car, interval to the car ahead, gap to the leader, last and best lap, the latest S1–S3 sector times, laps completed, iRating, and pit status (**PIT**, number of stops). Your row is marked in red. In multi-class sessions, each driver's class and class position are shown next to the name.
+- **Leaderboard**: position, number (coloured by car class), driver, car, interval to the car ahead, gap to the leader, last and best lap, the latest S1–S3 sector times with mini-sector bars, laps completed, iRating, and pit status (**PIT**, number of stops). Your row is marked in red. In multi-class sessions, each driver's class and class position are shown next to the name.
   - In races, interval and gap are real time gaps on track. Cars a lap or more down show **+1 LAP** etc.
   - In practice and qualifying, interval and gap compare best lap times.
+- **Mini-sector bars**: under each sector time, 8 thin vertical bars (24 per lap) fill in as the car goes round, so you can see where on the lap each driver is faster or slower. Each bar is coloured when the car leaves that mini-sector: purple = fastest in the class, green = the driver's personal best, yellow = slower, blue-grey = in the pit lane. They reset when the car crosses the line. On narrower screens, the sector times are replaced by one compact column of all 24 bars.
 - **Battle**: the cars directly ahead of and behind you, the gap to each, their last lap compared with yours, and whether the gap is shrinking or growing per lap (shown after you complete two laps).
 - **Relative**: the cars nearest to you on track, with the time gap. Cars a lap ahead of you are orange, cars a lap behind are blue.
 - **Driver laps**: lap-by-lap times with sectors for any driver. Tap a row in the leaderboard to switch driver. **vs your best** compares each lap with your best lap.
