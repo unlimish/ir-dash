@@ -219,8 +219,20 @@ td.int{color:#fff}
 .tag{display:inline-block;font-family:var(--wide);font-size:7.5px;letter-spacing:.04em;padding:2px 5px;border-radius:2px;vertical-align:1px}
 .tag.pit{background:#fff;color:#000}.tag.out{background:var(--dim);color:#fff}
 .tag.lap{background:var(--blue);color:#fff}.tag.up{background:#ff8a3d;color:#000}
-@container (max-width:900px){.bc-car,.bc-ir{display:none}}
-@container (max-width:760px){.bc-sec{display:none}}
+/* セクター: タイムの下にミニセクターの縦長バーを並べる（F1 Dash 風） */
+.sc{display:inline-flex;flex-direction:column;align-items:flex-end;gap:3px}
+.mb{display:inline-flex;gap:2px;vertical-align:middle}
+.mb i{width:4px;height:13px;border-radius:1px;background:#2a2a33}
+.mb i.purple{background:var(--purple)}.mb i.green{background:var(--green)}.mb i.yellow{background:var(--yellow)}.mb i.pit{background:#4d6a9c}
+.mb b{width:5px}
+.sc .purple{color:var(--purple)}.sc .green{color:var(--green)}.sc .yellow{color:var(--yellow)}
+.bc-mini{display:none}
+.bc-mini .mb{gap:1px}.bc-mini .mb i{width:3px;height:12px}.bc-mini .mb b{width:4px}
+@container (max-width:1000px){.bc-car,.bc-ir{display:none}}
+@container (max-width:800px){.bc-sec,.bc-laps{display:none}.bc-mini{display:table-cell}}
+@container (max-width:560px){table.board .dname small{display:none}table.board .dname{display:block;max-width:15ch}}
+@container (max-width:420px){table.board td,table.board th{padding:4px}table.board .dname{max-width:9ch}table.board .cnum{min-width:24px}.bc-mini .mb i{width:2px}.bc-mini .mb b{width:3px}}
+@container (max-width:700px){.t-board .legend{display:none}}
 @container (max-width:560px){.bc-best,.bc-laps,.bc-gap{display:none}}
 @container (max-width:420px){.bc-last{display:none}}
 
@@ -269,7 +281,7 @@ table.mini tr.me td{background:#1d1013}
   .dash,body.v-timing .tview{display:flex;flex-direction:column;gap:10px}
   .panel{container-type:inline-size}
   .session,.hstat.sess,.hbtn{display:none}
-  .tabs a{padding:0 9px}
+  .tabs a{padding:0 9px}.brand .title{display:none}header{gap:12px}
   [data-panel=speed]{min-height:200px}[data-panel=timing]{min-height:250px}
   [data-panel=trace]{height:320px}[data-panel=map]{height:360px}[data-panel=steer]{height:220px}
   [data-panel=laps] .scroll,[data-panel=standings] .scroll,.t-board .scroll,.t-drv .scroll{max-height:420px}
@@ -402,7 +414,7 @@ table.mini tr.me td{background:#1d1013}
 <!-- F1 Dash 風のタイミング画面 -->
 <main class="tview">
   <section class="panel t-board">
-    <div class="head"><h2>Leaderboard</h2><span class="schips js-schips"></span></div>
+    <div class="head"><h2>Leaderboard</h2><span class="legend"><span><b style="background:var(--purple)"></b>Fastest</span><span><b style="background:var(--green)"></b>Personal best</span><span><b style="background:var(--yellow)"></b>Slower</span></span><span class="spacer"></span><span class="schips js-schips"></span></div>
     <div class="scroll"><table class="board" id="board"></table><div class="empty" id="boardEmpty">Waiting for timing data from the other cars</div></div>
   </section>
   <section class="panel t-battle">
@@ -859,7 +871,7 @@ const meIdx = () => (S.meta && S.meta.playerIdx != null ? S.meta.playerIdx : nul
 const drv = idx => S.drivers.get(idx);
 const clsKey = idx => { const d = drv(idx); return d ? (d.cls || '') : ''; };
 function clsBest(key) {
-  if (!S.clsBest.has(key)) S.clsBest.set(key, { lap: Infinity, sec: [Infinity, Infinity, Infinity] });
+  if (!S.clsBest.has(key)) S.clsBest.set(key, { lap: Infinity, sec: [Infinity, Infinity, Infinity], mini: Array(MINI).fill(Infinity) });
   return S.clsBest.get(key);
 }
 function carObj(idx) {
@@ -867,7 +879,9 @@ function carObj(idx) {
   if (!c) {
     c = { idx, laps: [], cur: [null, null, null], show: [null, null, null], best3: [Infinity, Infinity, Infinity],
           lastB: null, pitIn: false, wasPit: false, pits: 0, p0: null, t0: null, lastSeen: undefined,
-          pending: null, bestLap: Infinity, pct: null };
+          pending: null, bestLap: Infinity, pct: null,
+          // ミニセクター（1 周を 24 分割）: 今周の色、自己ベスト、直前に通過した境界
+          mini: Array(MINI).fill(''), miniBest: Array(MINI).fill(Infinity), lastM: null, pitInM: false };
     S.cars.set(idx, c);
   }
   return c;
@@ -901,7 +915,7 @@ function onCars(m) {
     Object.assign(c, { pos, cpos, lap, lapc, pct, f2, est, last, best, pit: !!pit, surf });
     const cb = clsBest(clsKey(idx));
     if (best > 0) { c.bestLap = Math.min(c.bestLap, best); cb.lap = Math.min(cb.lap, best); }
-    if (c.pit) c.pitIn = true;
+    if (c.pit) { c.pitIn = true; c.pitInM = true; }
     if (c.pit && !c.wasPit && c.p0 != null) c.pits++;
     c.wasPit = c.pit;
     // セクター（コースを距離で 3 等分）の通過を前回の位置から補間して検出
@@ -924,11 +938,29 @@ function crossings(c, p0, t0, p1, t1, cb) {
   let u1 = p1;
   if (p1 < p0 - 0.5) u1 = p1 + 1;      // スタートラインをまたいだ
   else if (p1 < p0) return;            // わずかな逆戻り（揺れ）は無視
-  for (let k = Math.floor(p0 * SEC) + 1; k / SEC <= u1; k++) {
-    const b = k / SEC;
+  for (let k = Math.floor(p0 * MINI) + 1; k / MINI <= u1; k++) {
+    const b = k / MINI;
     if (b <= p0) continue;
-    boundary(c, (k - 1) % SEC, t0 + (t1 - t0) * (b - p0) / (u1 - p0), cb);
+    const tc = t0 + (t1 - t0) * (b - p0) / (u1 - p0), m = (k - 1) % MINI;
+    miniBoundary(c, m, tc, cb);
+    if ((m + 1) % PER === 0) boundary(c, (m + 1) / PER - 1, tc, cb);
   }
+}
+// ミニセクター m を通過し終えたときの色: 紫 = クラス最速、緑 = 自己ベスト、黄 = 遅い（通過した時点の比較）
+function miniBoundary(c, m, tc, cb) {
+  const prev = c.lastM;
+  if (m === 0) c.mini = Array(MINI).fill('');   // 新しい周の 1 つ目で前の周の表示を消す
+  if (prev && prev.m === (m + MINI - 1) % MINI && tc - prev.t > 0.05) {
+    if (c.pitInM) c.mini[m] = 'pit';
+    else {
+      const v = tc - prev.t;
+      c.mini[m] = v <= cb.mini[m] + 1e-6 ? 'purple' : v <= c.miniBest[m] + 1e-6 ? 'green' : 'yellow';
+      c.miniBest[m] = Math.min(c.miniBest[m], v);
+      cb.mini[m] = Math.min(cb.mini[m], v);
+    }
+  } else c.mini[m] = '';
+  c.lastM = { m, t: tc };
+  c.pitInM = c.pit;
 }
 function boundary(c, sec, tc, cb) {
   const prev = c.lastB;
@@ -1038,14 +1070,17 @@ function renderBoard() {
   if (!o.length) { $('board').innerHTML = ''; return; }
   const multi = new Set(o.map(c => clsKey(c.idx))).size > 1;
   const head = `<thead><tr><th>Pos</th><th class="l">Driver</th><th class="l bc-car">Car</th><th>Interval</th><th class="bc-gap">Gap</th>` +
-    `<th class="bc-last">Last lap</th><th class="bc-best">Best lap</th><th class="bc-sec">S1</th><th class="bc-sec">S2</th><th class="bc-sec">S3</th>` +
+    `<th class="bc-last">Last lap</th><th class="bc-best">Best lap</th><th class="bc-sec">S1</th><th class="bc-sec">S2</th><th class="bc-sec">S3</th><th class="bc-mini">Sectors</th>` +
     `<th class="bc-laps">Laps</th><th class="bc-ir">iRating</th><th></th></tr></thead>`;
   const rows = o.map((c, i) => {
     const d = drv(c.idx), cb = clsBest(clsKey(c.idx));
     const first = i === 0;
     const interval = first ? (race ? `LAP ${c.lap}` : '—') : gapBetween(o[i - 1], c).txt;
     const gap = first ? '—' : gapBetween(o[0], c).txt;
-    const secs = c.show.map((v, k) => `<td class="bc-sec ${secCls(v, c, cb, k)}">${v == null ? '' : fmtS(v)}</td>`).join('');
+    const bars = (a, b) => c.mini.slice(a, b).map(x => `<i class="${x}"></i>`).join('');
+    const secs = c.show.map((v, k) => `<td class="bc-sec"><div class="sc"><span class="${secCls(v, c, cb, k)}">${v == null ? '&nbsp;' : fmtS(v)}</span>` +
+      `<span class="mb">${bars(k * PER, k * PER + PER)}</span></div></td>`).join('') +
+      `<td class="bc-mini"><span class="mb">${[0, 1, 2].map(k => bars(k * PER, k * PER + PER)).join('<b></b>')}</span></td>`;
     const pos = multi && c.cpos > 0 ? `${c.pos > 0 ? c.pos : '—'}` : (c.pos > 0 ? c.pos : '—');
     return `<tr data-idx="${c.idx}" class="${c.idx === me ? 'me' : ''} ${c.idx === S.sel ? 'selrow' : ''}">` +
       `<td>${pos}</td>` +
