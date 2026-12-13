@@ -49,17 +49,17 @@ header .label{color:rgba(255,255,255,.72)}
 @keyframes pulse{50%{opacity:.25}}
 
 /* ---------- layout ---------- */
-/* 横長（MacBook / iPad 横）: 左 = 速度とタイミング, 中 = スピードトレースと周回履歴, 右 = コース図, 下段 = 入力・デルタ・ステアリング・車両 */
-.dash{flex:1;min-height:0;display:grid;gap:var(--gap);
-  grid-template-columns:14fr 14fr 21fr 21fr 15fr 15fr;
-  grid-template-rows:1fr 1fr auto;
-  grid-template-areas:
-    "speed  speed  trace trace map map"
-    "timing timing laps  laps  map map"
-    "inputs delta  steer steer car car"}
-.a-speed{grid-area:speed}.a-timing{grid-area:timing}.a-trace{grid-area:trace}.a-map{grid-area:map}
-.a-laps{grid-area:laps}.a-inputs{grid-area:inputs}.a-delta{grid-area:delta}.a-steer{grid-area:steer}.a-car{grid-area:car}
-.panel{background:var(--panel);padding:var(--pad);min-width:0;min-height:0;border-radius:6px;display:flex;flex-direction:column;overflow:hidden}
+/* ダッシュボードは 9 つの枠（a〜i）。どの枠にどのパネルを置くかは Edit モードで入れ替えられる
+   横長（MacBook / iPad 横）: 左 a,b / 中 c,d / 右 e / 下段 f,g,h,i */
+.dash,.tview{flex:1;min-height:0;display:grid;gap:var(--gap)}
+.dash{grid-template-columns:14fr 14fr 21fr 21fr 15fr 15fr;grid-template-rows:1fr 1fr .62fr;
+  grid-template-areas:"a a c c e e" "b b d d e e" "f g h h i i"}
+.tview{display:none;grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);grid-template-rows:1.05fr 1fr 1fr;
+  grid-template-areas:"board battle" "board rel" "board drv"}
+body.v-timing .dash{display:none}body.v-timing .tview{display:grid}
+.panel{background:var(--panel);padding:var(--pad);min-width:0;min-height:0;border-radius:6px;display:flex;flex-direction:column;overflow:hidden;position:relative;
+  container-type:size}
+.panel[hidden]{display:none}
 .panel>.head{flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;min-height:14px}
 .panel>.head h2{margin:0;font-family:var(--wide);font-size:11px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;line-height:1;white-space:nowrap}
 .cv{position:relative;flex:1;min-height:0}
@@ -70,17 +70,17 @@ header .label{color:rgba(255,255,255,.72)}
 .leds i{height:10px;border-radius:50%/60%;background:var(--trk);transition:background .05s}
 .leds.flash i{background:var(--blue) !important;box-shadow:0 0 12px var(--blue)}
 .main{flex:1;min-height:0;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.speed{font-size:clamp(48px,min(6vw,10vh),96px);font-weight:900;font-style:italic;line-height:.85;letter-spacing:-.02em;white-space:nowrap}
+.speed{font-size:clamp(28px,min(24cqw,34cqh),120px);font-weight:900;font-style:italic;line-height:.85;letter-spacing:-.02em;white-space:nowrap}
 .unit{font-family:var(--wide);font-size:10px;color:var(--mute);font-weight:400;font-style:normal;letter-spacing:.06em;margin-left:6px}
 .rpmrow{display:flex;align-items:baseline;gap:2px;margin-top:10px}
-.rpm{font-size:clamp(18px,2.6vh,26px);color:#d8d8e2}
-.gearbox{flex:none;--g:clamp(70px,min(7vw,13vh),118px);width:var(--g);height:calc(var(--g) * 1.1);display:flex;flex-direction:column;align-items:center;justify-content:center;
+.rpm{font-size:clamp(13px,7cqh,26px);color:#d8d8e2}
+.gearbox{flex:none;--g:clamp(40px,min(26cqw,42cqh),130px);width:var(--g);height:calc(var(--g) * 1.1);display:flex;flex-direction:column;align-items:center;justify-content:center;
   background:var(--fg);color:#000;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 .gearbox .label{color:#55556a;font-size:8px}
 .gear{font-size:calc(var(--g) * .78);font-weight:900;line-height:.9}
 
 /* ---------- delta ---------- */
-.delta{font-size:clamp(26px,min(2.9vw,5.5vh),54px);font-weight:900;font-style:italic;line-height:1;letter-spacing:-.02em;margin:auto 0 10px;white-space:nowrap}
+.delta{font-size:clamp(20px,min(19cqw,30cqh),72px);font-weight:900;font-style:italic;line-height:1;letter-spacing:-.02em;margin:auto 0 10px;white-space:nowrap}
 .pos{color:var(--yellow)}.neg{color:var(--green)}
 .dbar{flex:none;height:8px;background:var(--trk);position:relative;overflow:hidden}
 .dbar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--mute)}
@@ -92,13 +92,13 @@ header .label{color:rgba(255,255,255,.72)}
 /* ---------- timing ---------- */
 .times{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline}
 .times span{font-family:var(--wide);font-size:9px;letter-spacing:.06em;color:var(--mute);text-transform:uppercase}
-.times .num{font-size:clamp(16px,2.4vh,22px);text-align:right;line-height:1.25}
-.times .cur{font-size:clamp(24px,4.2vh,38px);font-weight:900;line-height:1.1}
+.times .num{font-size:clamp(13px,7cqh,22px);text-align:right;line-height:1.25}
+.times .cur{font-size:clamp(17px,min(10cqw,12cqh),40px);font-weight:900;line-height:1.1}
 .times .best{color:var(--purple)}
 .sectors{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:auto;padding-top:10px}
 .sec{background:var(--panel2);padding:5px 8px 6px;border-top:3px solid var(--dim);min-width:0}
 .sec .label{font-size:8px}
-.sec .num{font-size:clamp(14px,2.1vh,18px);margin-top:1px;color:#cfcfda}
+.sec .num{font-size:clamp(12px,6cqh,18px);margin-top:1px;color:#cfcfda}
 .sec.purple{border-color:var(--purple)}.sec.purple .num{color:var(--purple)}
 .sec.green{border-color:var(--green)}.sec.green .num{color:var(--green)}
 .sec.yellow{border-color:var(--yellow)}.sec.yellow .num{color:var(--yellow)}
@@ -125,12 +125,12 @@ header .label{color:rgba(255,255,255,.72)}
 .trace .spd{flex:2.3}.trace .inp{flex:1}
 .twin{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .twin>div{display:flex;flex-direction:column;min-height:0}
-.twin .cv{min-height:84px}
+.twin .cv{min-height:50px}
 .cap{text-align:center;font-size:15px;margin-top:2px}
 
 /* ---------- car ---------- */
 .fuelrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.stat .num{font-size:clamp(17px,2.6vh,24px);margin-top:2px;line-height:1.1}
+.stat .num{font-size:clamp(15px,9cqh,26px);margin-top:2px;line-height:1.1}
 .stat small{font-size:11px;color:var(--mute);margin-left:3px;font-weight:600}
 .fbar{height:7px;background:var(--trk);overflow:hidden;margin:6px 0 10px}
 .fbar i{display:block;height:100%;background:var(--fg)}
@@ -154,44 +154,153 @@ tr.b td.t{color:var(--purple)}
 tr.b td.t::before{content:"FASTEST";font-family:var(--wide);font-size:7.5px;letter-spacing:.04em;padding:2px 5px;margin-right:8px;background:var(--purple);color:#fff;vertical-align:2px}
 .empty{color:var(--mute);font-size:13px;padding:10px 0;font-weight:600}
 
-/* 履歴パネルが狭いとき（iPad 横など）は最高速の列を省く */
-@media (max-width:1300px){.col-top,tr.b td.t::before{display:none}}
-/* 縦長（iPad 縦）: 2 段目にトレース、3 段目にコース図と履歴、下段 4 枚 */
+/* ---------- パネルの大きさに合わせた表示（どの枠に置いても崩れないように） ---------- */
+@container (max-width:640px){.col-top,tr.b td.t::before{display:none}}
+@container (max-width:500px){.col-x{display:none}}
+@container (max-height:240px){[data-panel=timing] .minis{display:none}}
+@container (max-height:185px){[data-panel=timing] .sectors{display:none}}
+@container (max-height:150px){.rpmrow{display:none}.dscale{display:none}}
+@container (max-width:300px){.twin{grid-template-columns:1fr}.twin>div:last-child,.gh{display:none}}
+@container (max-width:330px){.strip{grid-template-columns:repeat(2,1fr)}.legend{display:none}}
+@container (max-height:160px){.panel>.head,.head{margin-bottom:5px}.fbar{margin:4px 0 6px}.strip{gap:4px}}
+@container (max-width:400px){.dvs{display:none}td,th{padding-left:5px;padding-right:5px}}
+
+/* ---------- header: tabs + edit ---------- */
+.tabs{display:flex;gap:2px;flex:none;align-self:stretch;margin:-9px 0}
+.tabs a{display:flex;align-items:center;padding:0 14px;font-family:var(--wide);font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;
+  color:rgba(255,255,255,.78);text-decoration:none;box-shadow:inset 0 -3px transparent}
+.tabs a:hover{color:#fff}
+.tabs a.on{color:#fff;box-shadow:inset 0 -3px #fff}
+.hbtn{flex:none;font:inherit;font-family:var(--wide);font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;
+  color:#fff;background:rgba(0,0,0,.28);border:0;padding:7px 11px;border-radius:3px}
+.hbtn:hover{background:rgba(0,0,0,.45)}
+body.v-timing #editBtn{display:none}
+
+/* ---------- edit mode ---------- */
+.tray{display:none;flex:none;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:var(--gap);padding:8px 10px;background:var(--panel2);border-radius:6px}
+body.editing .tray{display:flex}
+.tray .hint{font-size:12px;color:var(--mute);font-weight:600;margin-right:4px}
+.tray .pool{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.pchip{font-family:var(--wide);font-size:9px;letter-spacing:.04em;text-transform:uppercase;padding:7px 10px;background:#000;color:#fff;border-radius:3px;cursor:grab;
+  user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:inset 0 0 0 1px var(--line)}
+.pchip.sel{box-shadow:inset 0 0 0 2px var(--red)}
+.tray .empty-pool{font-size:12px;color:var(--mute)}
+.tbtn{font:inherit;font-weight:700;font-size:12px;cursor:pointer;border:0;border-radius:3px;padding:7px 12px;background:#000;color:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.tbtn.primary{background:var(--red);box-shadow:none}
+body.editing .dash .panel{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+body.editing .dash .panel::after{content:attr(data-name);position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;
+  font-family:var(--wide);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.6);
+  outline:2px dashed rgba(255,255,255,.35);outline-offset:-6px;border-radius:6px}
+body.editing .dash .panel.sel::after{outline:2px solid var(--red);background:rgba(225,6,0,.22)}
+body.editing .dash .panel.over::after{outline:2px solid #fff;background:rgba(255,255,255,.14)}
+body.editing .dash .panel.dragging{opacity:.45}
+.ghost{position:fixed;z-index:50;pointer-events:none;font-family:var(--wide);font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+  padding:8px 12px;background:var(--red);color:#fff;border-radius:3px;transform:translate(-50%,-130%);box-shadow:0 6px 20px rgba(0,0,0,.6)}
+
+/* ---------- timing view (F1 Dash style) ---------- */
+.t-board{grid-area:board}.t-battle{grid-area:battle}.t-rel{grid-area:rel}.t-drv{grid-area:drv}
+.schips{display:flex;gap:6px;align-items:center}
+.schip{font-family:var(--wide);font-size:8.5px;letter-spacing:.04em;text-transform:uppercase;padding:4px 7px;background:var(--panel2);color:#fff;white-space:nowrap}
+.schip.red{background:var(--red)}
+table.board td{padding:5px 7px}
+table.board td:first-child{padding-left:8px;font-size:14px}
+table.board td:first-child::before{display:none}
+table.board tr{cursor:pointer}
+table.board tr.me td{background:#1d1013}
+table.board tr.me td:first-child{box-shadow:inset 3px 0 var(--red)}
+table.board tr.selrow td{background:var(--panel2)}
+.drv{display:flex;align-items:center;gap:8px;text-align:left;min-width:0}
+.cnum{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:20px;padding:0 4px;font-weight:900;font-size:12px;font-style:italic;border-radius:2px}
+.dname{font-weight:700;font-size:13.5px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dname small{font-weight:600;color:var(--mute);margin-left:6px;font-size:11px}
+td.l{text-align:left}
+td.dim{color:var(--mute)}
+td.int{color:#fff}
+.tag{display:inline-block;font-family:var(--wide);font-size:7.5px;letter-spacing:.04em;padding:2px 5px;border-radius:2px;vertical-align:1px}
+.tag.pit{background:#fff;color:#000}.tag.out{background:var(--dim);color:#fff}
+.tag.lap{background:var(--blue);color:#fff}.tag.up{background:#ff8a3d;color:#000}
+@container (max-width:900px){.bc-car,.bc-ir{display:none}}
+@container (max-width:760px){.bc-sec{display:none}}
+@container (max-width:560px){.bc-best,.bc-laps,.bc-gap{display:none}}
+@container (max-width:420px){.bc-last{display:none}}
+
+/* battle: ahead / you / behind */
+.battle{flex:1;min-height:0;display:grid;grid-template-rows:1fr auto 1fr;gap:6px}
+.bcard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--panel2);padding:8px 10px;border-radius:4px;min-height:0}
+.bcard .bp{font-weight:900;font-size:clamp(16px,7cqh,24px);font-style:italic;min-width:2.2ch}
+.bcard .who{min-width:0}
+.bcard .sub{font-size:11.5px;color:var(--mute);font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcard .gap{text-align:right}
+.bcard .gap .num{font-size:clamp(18px,9cqh,32px);font-weight:900;font-style:italic;line-height:1}
+.bcard .trend{font-size:11.5px;font-weight:700;margin-top:3px;white-space:nowrap}
+.bme{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 10px;font-size:12px;color:var(--mute);font-weight:600}
+.bme b{color:#fff;font-weight:800}
+.good{color:var(--green)}.bad{color:var(--red)}.flat{color:var(--mute)}
+.bempty{display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:13px;font-weight:600;background:var(--panel2);border-radius:4px}
+
+/* relative */
+.rel{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:3px;overflow:hidden}
+.rrow{display:grid;grid-template-columns:2.6ch auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:3px 6px;font-size:13px;border-radius:3px}
+.rrow .p{font-weight:900;color:var(--mute);text-align:right}
+.rrow .t{font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.rrow.me{background:#1d1013}.rrow.me .p{color:#fff}
+.rrow.ahead .dname{color:#ff9d5c}.rrow.behind .dname{color:#7fb6ff}
+.rrow.pit{opacity:.55}
+
+/* compact standings (dashboard panel) */
+table.mini td{padding:4px 6px;font-size:12.5px}
+table.mini td:first-child{padding-left:6px}
+table.mini td:first-child::before{display:none}
+table.mini tr.me td{background:#1d1013}
+
+/* driver lap list */
+.dhead{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-width:0}
+.dhead .sub{font-size:12px;color:var(--mute);font-weight:600;margin-left:auto;white-space:nowrap}
+
+/* 縦長（iPad 縦） */
 @media (orientation:portrait) and (min-width:700px){
-  .dash{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto 1fr 1.3fr auto;
-    grid-template-areas:"speed speed timing timing" "trace trace trace trace" "map map laps laps" "inputs delta steer car"}
-  .speed{font-size:clamp(48px,9vw,96px)}
-  .gearbox{--g:clamp(70px,12vw,118px)}
-  .delta{font-size:clamp(24px,4.2vw,48px)}
-  .strip{grid-template-columns:repeat(2,1fr)}
-  .twin{grid-template-columns:1fr}.twin>div:last-child,.gh{display:none}
-  .col-x{display:none}
+  .dash{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:.85fr 1fr 1.25fr .6fr;
+    grid-template-areas:"a a b b" "c c c c" "e e d d" "f g h i"}
+  .tview{grid-template-columns:1fr 1fr;grid-template-rows:.8fr 2.2fr 1fr;grid-template-areas:"battle rel" "board board" "drv drv"}
 }
 /* 狭い / 低い画面（スマホなど）は 1 列にしてスクロール */
 @media (max-width:699px),(max-height:560px){
   body{height:auto;overflow:auto;padding-bottom:16px}
-  .dash{display:flex;flex-direction:column;gap:10px}
-  .session,.hstat.sess{display:none}
-  .speed{font-size:clamp(48px,16vw,96px)}.gearbox{--g:110px}.delta{font-size:52px}
-  .a-speed{min-height:200px}.a-trace .spd{height:170px;flex:none}.a-trace .inp{height:90px;flex:none}
-  .a-map .cv{height:300px;flex:none}.twin .cv{height:140px;flex:none}
-  .scroll{max-height:320px}.bars{gap:12px}
-  .strip{grid-template-columns:repeat(2,1fr)}
+  .dash,body.v-timing .tview{display:flex;flex-direction:column;gap:10px}
+  .panel{container-type:inline-size}
+  .session,.hstat.sess,.hbtn{display:none}
+  .tabs a{padding:0 9px}
+  [data-panel=speed]{min-height:200px}[data-panel=timing]{min-height:250px}
+  [data-panel=trace]{height:320px}[data-panel=map]{height:360px}[data-panel=steer]{height:220px}
+  [data-panel=laps] .scroll,[data-panel=standings] .scroll,.t-board .scroll,.t-drv .scroll{max-height:420px}
+  [data-panel=battle],.t-battle{height:300px}[data-panel=relative],.t-rel{height:280px}
+  .speed{font-size:clamp(48px,20cqw,96px)}.gearbox{--g:110px}.delta{font-size:52px}
+  .times .cur{font-size:36px}.times .num{font-size:20px}.sec .num{font-size:17px}.stat .num{font-size:22px}
+  .bars{gap:12px}.strip{grid-template-columns:repeat(2,1fr)}
 }
 </style>
 </head>
 <body>
 <header>
   <div class="brand"><div class="mark">iR</div><div class="title">Live Timing</div></div>
+  <nav class="tabs"><a href="#dashboard" data-view="dash">Dashboard</a><a href="#timing" data-view="timing">Timing</a></nav>
   <div class="session"><b id="track">—</b><span id="car">Waiting for car info</span></div>
   <div class="spacer"></div>
+  <button class="hbtn" id="editBtn" type="button">Edit layout</button>
   <div class="hstat"><div class="label">Lap</div><div class="num" id="lapNo">—</div></div>
   <div class="hstat sess"><div class="label">Session</div><div class="num" id="sess">—</div></div>
   <div class="live" id="live"><i></i><span id="liveText">OFFLINE</span></div>
 </header>
 
+<div class="tray" id="tray">
+  <span class="hint">Drag a panel onto another to swap them, or drag a hidden panel in. On touch: tap one, then tap another.</span>
+  <div class="pool" id="pool"></div>
+  <button class="tbtn" id="resetBtn" type="button">Reset</button>
+  <button class="tbtn primary" id="doneBtn" type="button">Done</button>
+</div>
+
 <main class="dash">
-  <section class="panel a-speed">
+  <section class="panel" data-panel="speed" data-name="Speed & gear">
     <div class="leds" id="leds"></div>
     <div class="main">
       <div>
@@ -202,7 +311,7 @@ tr.b td.t::before{content:"FASTEST";font-family:var(--wide);font-size:7.5px;lett
     </div>
   </section>
 
-  <section class="panel a-timing">
+  <section class="panel" data-panel="timing" data-name="Timing">
     <div class="head"><h2>Timing</h2><span class="legend"><span><b style="background:var(--purple)"></b>Fastest</span><span><b style="background:var(--green)"></b>Improved</span><span><b style="background:var(--yellow)"></b>Slower</span></span></div>
     <div class="times">
       <span>Current</span><div class="num cur" id="tCur">--:--.---</div>
@@ -213,7 +322,7 @@ tr.b td.t::before{content:"FASTEST";font-family:var(--wide);font-size:7.5px;lett
     <div class="minis" id="minis"></div>
   </section>
 
-  <section class="panel a-trace">
+  <section class="panel" data-panel="trace" data-name="Speed trace">
     <div class="head">
       <h2>Speed trace</h2>
       <span class="legend"><span><b style="background:var(--fg)"></b>Current lap</span><span><b style="background:var(--best)"></b><span id="refName">Best lap</span></span></span>
@@ -221,7 +330,7 @@ tr.b td.t::before{content:"FASTEST";font-family:var(--wide);font-size:7.5px;lett
     <div class="trace"><div class="cv spd"><canvas id="spd"></canvas></div><div class="cv inp"><canvas id="inp"></canvas></div></div>
   </section>
 
-  <section class="panel a-map">
+  <section class="panel" data-panel="map" data-name="Track">
     <div class="head">
       <h2>Track</h2>
       <span class="legend"><span><b style="background:var(--thr)"></b>Throttle</span><span><b style="background:var(--brk)"></b>Brake</span><span><b style="background:#9a9aab"></b>Coast</span></span>
@@ -229,7 +338,7 @@ tr.b td.t::before{content:"FASTEST";font-family:var(--wide);font-size:7.5px;lett
     <div class="cv"><canvas id="map"></canvas></div>
   </section>
 
-  <section class="panel a-laps">
+  <section class="panel" data-panel="laps" data-name="Lap history">
     <div class="head"><h2>Lap history</h2></div>
     <div class="scroll">
       <table>
@@ -240,7 +349,7 @@ tr.b td.t::before{content:"FASTEST";font-family:var(--wide);font-size:7.5px;lett
     </div>
   </section>
 
-  <section class="panel a-inputs">
+  <section class="panel" data-panel="inputs" data-name="Inputs">
     <div class="bars">
       <div class="bar"><div class="top"><span class="label">Throttle</span><span class="num"><span id="vThr">0</span><small>%</small></span></div><div class="track"><i id="pThr" style="background:var(--thr)"></i></div></div>
       <div class="bar"><div class="top"><span class="label">Brake</span><span class="num"><span id="vBrk">0</span><small>%</small></span></div><div class="track"><i id="pBrk" style="background:var(--brk)"></i></div></div>
@@ -248,14 +357,14 @@ tr.b td.t::before{content:"FASTEST";font-family:var(--wide);font-size:7.5px;lett
     </div>
   </section>
 
-  <section class="panel a-delta">
+  <section class="panel" data-panel="delta" data-name="Delta">
     <div class="head"><h2>Delta</h2><span class="chip" id="dChip">TO BEST</span></div>
     <div class="delta num" id="delta">—</div>
     <div class="dbar"><i id="dbar"></i></div>
     <div class="dscale num"><span>−1.0</span><span>0</span><span>+1.0</span></div>
   </section>
 
-  <section class="panel a-steer">
+  <section class="panel" data-panel="steer" data-name="Steering & G">
     <div class="head"><h2>Steering</h2><h2 class="gh">G-Force</h2></div>
     <div class="twin">
       <div><div class="cv"><canvas id="wheel"></canvas></div><div class="cap num" id="steer">0°</div></div>
@@ -263,7 +372,7 @@ tr.b td.t::before{content:"FASTEST";font-family:var(--wide);font-size:7.5px;lett
     </div>
   </section>
 
-  <section class="panel a-car">
+  <section class="panel" data-panel="car" data-name="Car status">
     <div class="head"><h2>Car status</h2></div>
     <div class="fuelrow"><span class="label">Fuel</span><span class="stat"><span class="num"><span id="fuel">—</span><small>L</small></span></span></div>
     <div class="fbar"><i id="fuelBar"></i></div>
@@ -273,6 +382,41 @@ tr.b td.t::before{content:"FASTEST";font-family:var(--wide);font-size:7.5px;lett
       <div class="stat"><div class="label">Oil</div><div class="num"><span id="oil">—</span><small>°C</small></div></div>
       <div class="stat"><div class="label">Water</div><div class="num"><span id="water">—</span><small>°C</small></div></div>
     </div>
+  </section>
+
+  <!-- 初期状態では隠れているパネル（Edit モードで枠に入れられる） -->
+  <section class="panel" data-panel="standings" data-name="Standings">
+    <div class="head"><h2>Standings</h2><span class="schips js-schips"></span></div>
+    <div class="scroll"><table class="mini js-mini"></table></div>
+  </section>
+  <section class="panel" data-panel="battle" data-name="Battle">
+    <div class="head"><h2>Battle</h2><span class="label js-bmode"></span></div>
+    <div class="battle js-battle"></div>
+  </section>
+  <section class="panel" data-panel="relative" data-name="Relative">
+    <div class="head"><h2>Relative</h2><span class="label">On track</span></div>
+    <div class="rel js-rel"></div>
+  </section>
+</main>
+
+<!-- F1 Dash 風のタイミング画面 -->
+<main class="tview">
+  <section class="panel t-board">
+    <div class="head"><h2>Leaderboard</h2><span class="schips js-schips"></span></div>
+    <div class="scroll"><table class="board" id="board"></table><div class="empty" id="boardEmpty">Waiting for timing data from the other cars</div></div>
+  </section>
+  <section class="panel t-battle">
+    <div class="head"><h2>Battle</h2><span class="label js-bmode"></span></div>
+    <div class="battle js-battle"></div>
+  </section>
+  <section class="panel t-rel">
+    <div class="head"><h2>Relative</h2><span class="label">On track</span></div>
+    <div class="rel js-rel"></div>
+  </section>
+  <section class="panel t-drv">
+    <div class="head"><h2>Driver laps</h2><span class="label">Tap a driver to switch</span></div>
+    <div class="dhead" id="dhead"></div>
+    <div class="scroll"><table id="dlaps"></table></div>
   </section>
 </main>
 
@@ -294,7 +438,10 @@ let S;
 function reset() {
   S = { d: null, meta: null, last: 0, open: false, offline: false,
         laps: new Map(), done: [], best: null, lastSeen: null, curLap: null, g: [],
-        miniBest: Array(MINI).fill(Infinity), secBest: Array(SEC).fill(Infinity) };
+        miniBest: Array(MINI).fill(Infinity), secBest: Array(SEC).fill(Infinity),
+        // 全車（タイミング画面）
+        drivers: new Map(), cars: new Map(), clsBest: new Map(), gapLog: new Map(),
+        sess: null, carSeen: null, sessNum: undefined, sel: null };
 }
 reset();
 
@@ -387,7 +534,9 @@ function connect() {
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.history) { for (const f of m.history) if (f.d) onFrame(f.d); renderLaps(); return; }
-    if (m.meta) { S.meta = m.meta; return; }
+    if (m.meta) { onMeta(m.meta); return; }
+    if (m.carlaps) { onCarLaps(m.carlaps); return; }
+    if (m.c) { onCars(m); return; }
     if (m.status === 'offline') { S.offline = true; return; }
     if (m.d) { S.offline = false; S.last = Date.now(); onFrame(m.d); }
   };
@@ -572,6 +721,7 @@ function drawDist(ref) {
   const cur = S.d ? S.laps.get(S.d.Lap) : null;
   // speed
   let [x, w, h] = fit($('spd'));
+  if (w < 30 || h < 30) return; // パネルが隠れているときは描かない
   const pad = { l: 34, r: 6, t: 16, b: 18 };
   const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
   const all = [...(ref ? ref.o.pts : []), ...(cur ? cur.pts : [])];
@@ -627,6 +777,7 @@ function drawDist(ref) {
 
 function drawMap(ref, d) {
   const [x, w, h] = fit($('map'));
+  if (w < 30 || h < 30) return;
   const cur = S.laps.get(d.Lap);
   const outline = ref ? ref.o.pts : (cur ? cur.pts : []);
   const pts = [...outline, ...(cur ? cur.pts : [])].filter(p => p.la);
@@ -697,6 +848,453 @@ function renderLaps() {
       `<td class="col-x col-top">${l.top ? Math.round(l.top) + ' km/h' : '—'}</td></tr>`;
   }).join('');
 }
+
+// =====================================================================
+// 全車のタイミング（F1 Dash 風の Timing 画面と、ダッシュボードの Standings / Battle / Relative）
+// collector の 1 行: [idx, pos, classPos, lap, lapCompleted, pct, f2, est, last, best, onPit, surface]
+// =====================================================================
+const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const isRace = () => /race/i.test((S.meta && S.meta.sessionType) || '');
+const meIdx = () => (S.meta && S.meta.playerIdx != null ? S.meta.playerIdx : null);
+const drv = idx => S.drivers.get(idx);
+const clsKey = idx => { const d = drv(idx); return d ? (d.cls || '') : ''; };
+function clsBest(key) {
+  if (!S.clsBest.has(key)) S.clsBest.set(key, { lap: Infinity, sec: [Infinity, Infinity, Infinity] });
+  return S.clsBest.get(key);
+}
+function carObj(idx) {
+  let c = S.cars.get(idx);
+  if (!c) {
+    c = { idx, laps: [], cur: [null, null, null], show: [null, null, null], best3: [Infinity, Infinity, Infinity],
+          lastB: null, pitIn: false, wasPit: false, pits: 0, p0: null, t0: null, lastSeen: undefined,
+          pending: null, bestLap: Infinity, pct: null };
+    S.cars.set(idx, c);
+  }
+  return c;
+}
+
+function onMeta(meta) {
+  if (S.sessNum !== undefined && meta.sessionNum !== S.sessNum) { // セッションが変わったら全車の記録をやり直す
+    S.cars = new Map(); S.clsBest = new Map(); S.gapLog = new Map(); S.sel = null;
+  }
+  S.sessNum = meta.sessionNum;
+  S.meta = meta;
+  if (Array.isArray(meta.drivers)) S.drivers = new Map(meta.drivers.map(d => [d.idx, d]));
+}
+
+// サーバーが覚えている各車のラップタイム（途中から開いたとき用）
+function onCarLaps(obj) {
+  for (const [k, list] of Object.entries(obj)) {
+    const c = carObj(+k);
+    c.laps = list.map(([lap, t]) => ({ lap, t, secs: null }));
+  }
+}
+
+function onCars(m) {
+  if (m.s) S.sess = m.s;
+  const t1 = m.s ? m.s.time : null;
+  const seen = new Set();
+  for (const r of m.c || []) {
+    const [idx, pos, cpos, lap, lapc, pct, f2, est, last, best, pit, surf] = r;
+    const c = carObj(idx);
+    seen.add(idx);
+    Object.assign(c, { pos, cpos, lap, lapc, pct, f2, est, last, best, pit: !!pit, surf });
+    const cb = clsBest(clsKey(idx));
+    if (best > 0) { c.bestLap = Math.min(c.bestLap, best); cb.lap = Math.min(cb.lap, best); }
+    if (c.pit) c.pitIn = true;
+    if (c.pit && !c.wasPit && c.p0 != null) c.pits++;
+    c.wasPit = c.pit;
+    // セクター（コースを距離で 3 等分）の通過を前回の位置から補間して検出
+    if (t1 != null && c.p0 != null && pct >= 0 && t1 > c.t0 && t1 - c.t0 < 3) crossings(c, c.p0, c.t0, pct, t1, cb);
+    if (pct >= 0 && t1 != null) { c.p0 = pct; c.t0 = t1; } else c.p0 = null;
+    // 周回完了（LastLapTime が変わったら記録）
+    if (c.lastSeen !== undefined && last !== c.lastSeen && last > 0) {
+      const p = c.pending;
+      const ok = p && p.every(v => v != null) && Math.abs(p[0] + p[1] + p[2] - last) < 0.6;
+      c.laps.push({ lap: lapc, t: last, secs: ok ? p : null });
+      if (c.laps.length > 200) c.laps.shift();
+      c.pending = null;
+      if (idx === meIdx()) logGaps();
+    }
+    c.lastSeen = last;
+  }
+  S.carSeen = seen;
+}
+function crossings(c, p0, t0, p1, t1, cb) {
+  let u1 = p1;
+  if (p1 < p0 - 0.5) u1 = p1 + 1;      // スタートラインをまたいだ
+  else if (p1 < p0) return;            // わずかな逆戻り（揺れ）は無視
+  for (let k = Math.floor(p0 * SEC) + 1; k / SEC <= u1; k++) {
+    const b = k / SEC;
+    if (b <= p0) continue;
+    boundary(c, (k - 1) % SEC, t0 + (t1 - t0) * (b - p0) / (u1 - p0), cb);
+  }
+}
+function boundary(c, sec, tc, cb) {
+  const prev = c.lastB;
+  if (prev && prev.sec === (sec + SEC - 1) % SEC && !c.pitIn && tc - prev.t > 1) {
+    const st = tc - prev.t;
+    if (sec === 0) c.show = [st, null, null]; else c.show[sec] = st;
+    c.cur[sec] = st;
+    c.best3[sec] = Math.min(c.best3[sec], st);
+    cb.sec[sec] = Math.min(cb.sec[sec], st);
+  } else {
+    if (sec === 0) c.show = [null, null, null]; else c.show[sec] = null;
+    c.cur[sec] = null;
+  }
+  if (sec === SEC - 1) { c.pending = c.cur; c.cur = [null, null, null]; }
+  c.lastB = { sec, t: tc };
+  c.pitIn = c.pit;
+}
+
+// 並び順: iRacing の順位、なければ（レースは走行距離・それ以外はベストラップ）
+function order() {
+  const race = isRace();
+  const arr = [...S.cars.values()].filter(c => drv(c.idx) && S.carSeen && S.carSeen.has(c.idx));
+  const key = c => (c.pos > 0 ? c.pos : 999);
+  arr.sort((a, b) => key(a) - key(b) ||
+    (race ? (b.lap + b.pct) - (a.lap + a.pct) : (a.best > 0 ? a.best : 1e9) - (b.best > 0 ? b.best : 1e9)));
+  return arr;
+}
+function lapRef() {
+  const me = S.cars.get(meIdx());
+  if (me && me.bestLap < Infinity) return me.bestLap;
+  const d = drv(meIdx());
+  if (d && d.estLap > 0) return d.estLap;
+  return S.d && S.d.LapBestLapTime > 0 ? S.d.LapBestLapTime : 90;
+}
+// a が前、b が後ろのときのタイム差（レース = 実際の差、それ以外 = ベストラップの差）
+function gapBetween(a, b) {
+  if (!a || !b) return { txt: '—', v: null };
+  if (isRace()) {
+    const d = (a.lap + Math.max(0, a.pct)) - (b.lap + Math.max(0, b.pct));
+    if (d >= 1) { const n = Math.floor(d); return { txt: `+${n} LAP${n > 1 ? 'S' : ''}`, v: null }; }
+    if (a.f2 >= 0 && b.f2 > 0 && b.f2 >= a.f2) return { txt: '+' + (b.f2 - a.f2).toFixed(3), v: b.f2 - a.f2 };
+    return d >= 0 ? { txt: '+' + (d * lapRef()).toFixed(1), v: d * lapRef() } : { txt: '—', v: null };
+  }
+  if (a.best > 0 && b.best > 0) return { txt: '+' + (b.best - a.best).toFixed(3), v: b.best - a.best };
+  return { txt: '—', v: null };
+}
+// 自分が 1 周するたびに前後の車との差を記録して、詰まっているか離れているかを出す
+function logGaps() {
+  const b = battleData();
+  if (!b) return;
+  const lap = b.me.lapc;
+  const put = (car, v) => {
+    if (!car || v == null) return;
+    const a = S.gapLog.get(car.idx) || [];
+    a.push({ lap, v });
+    if (a.length > 20) a.shift();
+    S.gapLog.set(car.idx, a);
+  };
+  put(b.ahead, gapBetween(b.ahead, b.me).v);
+  put(b.behind, gapBetween(b.me, b.behind).v);
+}
+function trendOf(idx) {
+  const a = S.gapLog.get(idx);
+  if (!a || a.length < 2) return null;
+  const x = a[a.length - 1], y = a[a.length - 2];
+  return x.lap - y.lap === 1 ? x.v - y.v : null;
+}
+
+// ---------- 表示用の部品 ----------
+function clsColor(d) {
+  const n = d && d.clsColor;
+  if (n == null || n === '') return '#ffffff';
+  const hex = typeof n === 'number' ? n.toString(16) : String(n).replace(/^0x|^#/i, '');
+  return '#' + hex.padStart(6, '0').slice(-6);
+}
+function numBox(d) {
+  const bg = clsColor(d);
+  const v = parseInt(bg.slice(1), 16), lum = 0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255);
+  return `<span class="cnum" style="background:${bg};color:${lum > 150 ? '#000' : '#fff'}">${esc(d && d.num != null ? d.num : '?')}</span>`;
+}
+const lastName = d => {
+  const n = (d && d.name) || '';
+  const parts = n.trim().split(/\s+/);
+  return parts.length > 1 ? parts[parts.length - 1].toUpperCase() : n.toUpperCase();
+};
+const secCls = (v, c, cb, i) => v == null ? '' : v <= cb.sec[i] + 1e-6 ? 'purple' : v <= c.best3[i] + 1e-6 ? 'green' : 'yellow';
+const lapCls = (v, c, cb) => !(v > 0) ? '' : v <= cb.lap + 1e-6 ? 'purple' : v <= c.bestLap + 1e-6 ? 'green' : '';
+function statusTag(c) {
+  if (c.pit) return '<span class="tag pit">PIT</span>';
+  if (c.surf === -1) return '<span class="tag out">OUT</span>';
+  return c.pits ? `<span class="dim">${c.pits} stop${c.pits > 1 ? 's' : ''}</span>` : '';
+}
+function remainText() {
+  const s = S.sess;
+  if (!s) return '';
+  if (s.lapsRemain > 0 && s.lapsRemain < 10000) return `${s.lapsRemain} lap${s.lapsRemain > 1 ? 's' : ''} left`;
+  if (s.timeRemain > 0 && s.timeRemain < 86400) {
+    const t = Math.floor(s.timeRemain);
+    return `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${String(t % 60).padStart(2, '0')} left`;
+  }
+  return '';
+}
+
+function renderBoard() {
+  const o = order(), race = isRace(), me = meIdx();
+  $('boardEmpty').style.display = o.length ? 'none' : '';
+  if (!o.length) { $('board').innerHTML = ''; return; }
+  const multi = new Set(o.map(c => clsKey(c.idx))).size > 1;
+  const head = `<thead><tr><th>Pos</th><th class="l">Driver</th><th class="l bc-car">Car</th><th>Interval</th><th class="bc-gap">Gap</th>` +
+    `<th class="bc-last">Last lap</th><th class="bc-best">Best lap</th><th class="bc-sec">S1</th><th class="bc-sec">S2</th><th class="bc-sec">S3</th>` +
+    `<th class="bc-laps">Laps</th><th class="bc-ir">iRating</th><th></th></tr></thead>`;
+  const rows = o.map((c, i) => {
+    const d = drv(c.idx), cb = clsBest(clsKey(c.idx));
+    const first = i === 0;
+    const interval = first ? (race ? `LAP ${c.lap}` : '—') : gapBetween(o[i - 1], c).txt;
+    const gap = first ? '—' : gapBetween(o[0], c).txt;
+    const secs = c.show.map((v, k) => `<td class="bc-sec ${secCls(v, c, cb, k)}">${v == null ? '' : fmtS(v)}</td>`).join('');
+    const pos = multi && c.cpos > 0 ? `${c.pos > 0 ? c.pos : '—'}` : (c.pos > 0 ? c.pos : '—');
+    return `<tr data-idx="${c.idx}" class="${c.idx === me ? 'me' : ''} ${c.idx === S.sel ? 'selrow' : ''}">` +
+      `<td>${pos}</td>` +
+      `<td class="l"><div class="drv">${numBox(d)}<span class="dname">${esc(d.name)}${multi ? `<small>${esc(d.cls)} P${c.cpos > 0 ? c.cpos : '—'}</small>` : ''}</span></div></td>` +
+      `<td class="l dim bc-car">${esc(d.car)}</td>` +
+      `<td class="int">${interval}</td><td class="bc-gap dim">${gap}</td>` +
+      `<td class="bc-last ${lapCls(c.last, c, cb)}">${c.last > 0 ? fmt(c.last) : ''}</td>` +
+      `<td class="bc-best ${c.best > 0 && c.best <= cb.lap + 1e-6 ? 'purple' : ''}">${c.best > 0 ? fmt(c.best) : ''}</td>` +
+      secs +
+      `<td class="bc-laps dim">${c.lapc >= 0 ? c.lapc : ''}</td><td class="bc-ir dim">${esc(d.ir ?? '')}</td>` +
+      `<td>${statusTag(c)}</td></tr>`;
+  }).join('');
+  $('board').innerHTML = head + '<tbody>' + rows + '</tbody>';
+}
+
+function battleData() {
+  const o = order(), i = o.findIndex(c => c.idx === meIdx());
+  if (i < 0) return null;
+  return { me: o[i], ahead: o[i - 1] || null, behind: o[i + 1] || null, pos: i + 1 };
+}
+function renderBattle(el) {
+  const b = battleData();
+  if (!b) { el.innerHTML = '<div class="bempty" style="grid-row:1/4">Waiting for position data</div>'; return; }
+  const race = isRace(), me = b.me;
+  const card = (car, side) => {
+    if (!car) return `<div class="bempty">${side === 'ahead' ? 'Nobody ahead. You are leading' : 'Nobody behind'}</div>`;
+    const d = drv(car.idx), g = side === 'ahead' ? gapBetween(car, me) : gapBetween(me, car);
+    const tr = race ? trendOf(car.idx) : null;
+    let trend = '';
+    if (tr != null && Math.abs(tr) >= 0.005) {
+      const closing = tr < 0, good = side === 'ahead' ? closing : !closing;
+      const word = side === 'ahead' ? (closing ? 'Closing' : 'Pulling away') : (closing ? 'Closing in' : 'Dropping back');
+      trend = `<div class="trend ${good ? 'good' : 'bad'}">${closing ? '▼' : '▲'} ${word} ${Math.abs(tr).toFixed(3)} s/lap</div>`;
+    } else if (race) trend = '<div class="trend flat">Trend after next lap</div>';
+    const ref = race ? car.last : car.best, mine = race ? me.last : me.best;
+    const vs = ref > 0 && mine > 0 ? ` · ${ref - mine > 0 ? '+' : '−'}${Math.abs(ref - mine).toFixed(3)} vs you` : '';
+    return `<div class="bcard"><div class="bp">P${car.pos > 0 ? car.pos : '—'}</div>` +
+      `<div class="who"><div class="drv">${numBox(d)}<span class="dname">${esc(d.name)}</span></div>` +
+      `<div class="sub">${side === 'ahead' ? 'Ahead' : 'Behind'} · ${race ? 'Last' : 'Best'} ${ref > 0 ? fmt(ref) : '—'}${vs}</div></div>` +
+      `<div class="gap"><div class="num">${side === 'ahead' ? g.txt.replace('+', '−') : g.txt}</div>${trend}</div></div>`;
+  };
+  el.innerHTML = card(b.ahead, 'ahead') +
+    `<div class="bme"><span><b>YOU</b> · P${me.pos > 0 ? me.pos : b.pos}</span><span>${race ? 'Last' : 'Best'} <b>${fmt(race ? me.last : me.best)}</b></span></div>` +
+    card(b.behind, 'behind');
+}
+
+function renderRelative(el) {
+  const me = S.cars.get(meIdx());
+  if (!me || !(me.pct >= 0) || !S.carSeen) { el.innerHTML = '<div class="empty">Waiting for track positions</div>'; return; }
+  const L = lapRef(), race = isRace();
+  const list = [...S.cars.values()]
+    .filter(c => drv(c.idx) && S.carSeen.has(c.idx) && c.pct >= 0 && c.surf !== -1)
+    .map(c => {
+      let dp = c.pct - me.pct;
+      if (dp > 0.5) dp -= 1;
+      if (dp <= -0.5) dp += 1;
+      const lapDiff = race ? Math.round((c.lap + c.pct) - (me.lap + me.pct) - dp) : 0;
+      return { c, dp, lapDiff };
+    })
+    .sort((a, b) => b.dp - a.dp);
+  const mi = list.findIndex(x => x.c.idx === me.idx);
+  // 枠の高さに入る台数だけ（自分の前後を同じ数ずつ）
+  const n = Math.max(1, Math.min(4, Math.floor((el.clientHeight / 27 - 1) / 2)));
+  el.innerHTML = list.slice(Math.max(0, mi - n), mi + n + 1).map(({ c, dp, lapDiff }) => {
+    const d = drv(c.idx), isMe = c.idx === me.idx;
+    const t = isMe ? '' : (dp > 0 ? '+' : '−') + Math.abs(dp * L).toFixed(1);
+    const tag = lapDiff > 0 ? `<span class="tag up">+${lapDiff}L</span>` : lapDiff < 0 ? `<span class="tag lap">${lapDiff}L</span>` : '';
+    return `<div class="rrow ${isMe ? 'me' : lapDiff > 0 ? 'ahead' : lapDiff < 0 ? 'behind' : ''} ${c.pit ? 'pit' : ''}">` +
+      `<span class="p">${c.pos > 0 ? c.pos : ''}</span>${numBox(d)}<span class="dname">${esc(d.name)} ${tag} ${c.pit ? '<span class="tag pit">PIT</span>' : ''}</span>` +
+      `<span class="t">${t}</span></div>`;
+  }).join('');
+}
+
+function renderMini(el) {
+  const o = order(), me = meIdx();
+  if (!o.length) { el.innerHTML = '<tr><td class="empty">Waiting for timing data</td></tr>'; return; }
+  el.innerHTML = '<thead><tr><th>Pos</th><th class="l">Driver</th><th>Interval</th><th class="col-x">Last lap</th></tr></thead><tbody>' +
+    o.map((c, i) => {
+      const d = drv(c.idx), cb = clsBest(clsKey(c.idx));
+      const interval = i === 0 ? (isRace() ? `LAP ${c.lap}` : '—') : gapBetween(o[i - 1], c).txt;
+      return `<tr class="${c.idx === me ? 'me' : ''}"><td>${c.pos > 0 ? c.pos : '—'}</td>` +
+        `<td class="l"><div class="drv">${numBox(d)}<span class="dname">${esc(lastName(d))}</span>${c.pit ? '<span class="tag pit">PIT</span>' : ''}</div></td>` +
+        `<td class="int">${interval}</td><td class="col-x ${lapCls(c.last, c, cb)}">${c.last > 0 ? fmt(c.last) : ''}</td></tr>`;
+    }).join('') + '</tbody>';
+}
+
+function renderDriverLaps() {
+  const idx = S.sel != null && S.cars.has(S.sel) ? S.sel : meIdx();
+  const c = S.cars.get(idx), d = drv(idx);
+  if (!c || !d) { $('dhead').innerHTML = ''; $('dlaps').innerHTML = '<tr><td class="empty">No driver selected</td></tr>'; return; }
+  const cb = clsBest(clsKey(idx));
+  const meC = S.cars.get(meIdx());
+  const myBest = meC && meC.bestLap < Infinity ? meC.bestLap : null;
+  $('dhead').innerHTML = `${numBox(d)}<span class="dname">${esc(d.name)}</span>` +
+    `<span class="sub">Best ${c.bestLap < Infinity ? fmt(c.bestLap) : '—'} · ${c.laps.length} lap${c.laps.length === 1 ? '' : 's'}</span>`;
+  // 時系列で自己ベストの更新を判定してから新しい順に並べる
+  let pb = Infinity;
+  const pbSec = [Infinity, Infinity, Infinity];
+  const rows = c.laps.map(l => {
+    const isPb = l.t < pb; if (isPb) pb = l.t;
+    const sc = (l.secs || [null, null, null]).map((v, i) => {
+      if (v == null) return '<td class="dim"></td>';
+      const was = v < pbSec[i]; if (was) pbSec[i] = v;
+      return `<td class="${v <= cb.sec[i] + 1e-6 ? 'purple' : was ? 'green' : 'yellow'}">${fmtS(v)}</td>`;
+    }).join('');
+    const vs = myBest && idx !== meIdx() ? `${l.t - myBest > 0 ? '+' : '−'}${Math.abs(l.t - myBest).toFixed(3)}` : '';
+    const cls = l.t <= cb.lap + 1e-6 ? 'purple' : isPb ? 'green' : '';
+    return `<tr class="${cls === 'purple' ? 'b' : isPb ? 'pb' : ''}"><td>${l.lap}</td><td class="t ${cls}">${fmt(l.t)}</td>${sc}<td class="dim dvs">${vs}</td></tr>`;
+  });
+  $('dlaps').innerHTML = '<thead><tr><th>Lap</th><th>Time</th><th>S1</th><th>S2</th><th>S3</th><th class="dvs">vs your best</th></tr></thead><tbody>' +
+    (rows.length ? rows.reverse().join('') : '<tr><td colspan="6" class="empty">No completed laps yet</td></tr>') + '</tbody>';
+}
+
+function renderTiming() {
+  const visible = el => el.offsetParent !== null;
+  const chips = (S.meta && S.meta.sessionType ? `<span class="schip ${isRace() ? 'red' : ''}">${esc(S.meta.sessionType)}</span>` : '') +
+    (remainText() ? `<span class="schip">${remainText()}</span>` : '');
+  document.querySelectorAll('.js-schips').forEach(el => { if (visible(el)) el.innerHTML = chips; });
+  document.querySelectorAll('.js-bmode').forEach(el => { el.textContent = isRace() ? 'Race gaps' : 'Best lap gaps'; });
+  document.querySelectorAll('.js-battle').forEach(el => { if (visible(el)) renderBattle(el); });
+  document.querySelectorAll('.js-rel').forEach(el => { if (visible(el)) renderRelative(el); });
+  document.querySelectorAll('.js-mini').forEach(el => { if (visible(el)) renderMini(el); });
+  if (document.body.classList.contains('v-timing')) { renderBoard(); renderDriverLaps(); }
+}
+$('board').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-idx]');
+  if (tr) { S.sel = +tr.dataset.idx; renderTiming(); }
+});
+setInterval(renderTiming, 250);
+
+// =====================================================================
+// 画面の切り替え（Dashboard / Timing）
+// =====================================================================
+function setView() {
+  const timing = location.hash === '#timing';
+  document.body.classList.toggle('v-timing', timing);
+  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', (a.dataset.view === 'timing') === timing));
+  if (timing) setEditing(false);
+  renderTiming();
+}
+window.addEventListener('hashchange', setView);
+
+// =====================================================================
+// Edit モード: パネルを別の枠へドラッグすると入れ替え。隠れているパネルも入れられる。配置はブラウザに保存
+// =====================================================================
+const LAYOUT_KEY = 'irdash.layout.v1';
+const SLOTS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'];
+const DEFAULT_LAYOUT = { a: 'speed', b: 'timing', c: 'trace', d: 'laps', e: 'map', f: 'inputs', g: 'delta', h: 'steer', i: 'car' };
+const panelEls = Object.fromEntries([...document.querySelectorAll('.dash > .panel')].map(el => [el.dataset.panel, el]));
+let layout = loadLayout();
+function loadLayout() {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null');
+    if (v && SLOTS.every(k => panelEls[v[k]]) && new Set(SLOTS.map(k => v[k])).size === SLOTS.length) return v;
+  } catch (e) { /* 壊れた保存値は無視 */ }
+  return { ...DEFAULT_LAYOUT };
+}
+function saveLayout() { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch (e) { /* 保存できない環境 */ } }
+const slotOf = id => SLOTS.find(k => layout[k] === id) || null;
+function applyLayout() {
+  for (const [id, el] of Object.entries(panelEls)) {
+    const slot = slotOf(id);
+    el.hidden = !slot;
+    el.style.gridArea = slot || '';
+    if (slot) el.dataset.slot = slot; else delete el.dataset.slot;
+  }
+  const hidden = Object.keys(panelEls).filter(id => !slotOf(id));
+  $('pool').innerHTML = hidden.length
+    ? hidden.map(id => `<span class="pchip" data-chip="${id}">${esc(panelEls[id].dataset.name)}</span>`).join('')
+    : '<span class="empty-pool">All panels are on screen</span>';
+  renderTiming();
+}
+// id を枠 slot に置く。元の枠があれば入れ替え、なければ追い出されたパネルは隠れる
+function place(id, slot) {
+  const from = slotOf(id), cur = layout[slot];
+  if (cur === id) return;
+  layout[slot] = id;
+  if (from) layout[from] = cur;
+  saveLayout();
+  applyLayout();
+}
+function setEditing(on) {
+  document.body.classList.toggle('editing', on);
+  $('editBtn').textContent = on ? 'Done' : 'Edit layout';
+  clearPick();
+}
+$('editBtn').addEventListener('click', () => setEditing(!document.body.classList.contains('editing')));
+$('doneBtn').addEventListener('click', () => setEditing(false));
+$('resetBtn').addEventListener('click', () => { layout = { ...DEFAULT_LAYOUT }; saveLayout(); applyLayout(); clearPick(); });
+
+let drag = null, pick = null;
+function clearPick() {
+  pick = null;
+  document.querySelectorAll('.sel,.over,.dragging').forEach(el => el.classList.remove('sel', 'over', 'dragging'));
+}
+const idOfTarget = t => {
+  const chip = t.closest('.pchip');
+  if (chip) return { id: chip.dataset.chip, el: chip };
+  const p = t.closest('.dash > .panel:not([hidden])');
+  return p ? { id: p.dataset.panel, el: p, slot: p.dataset.slot } : null;
+};
+const panelAt = (x, y) => { const el = document.elementFromPoint(x, y); return el ? el.closest('.dash > .panel:not([hidden])') : null; };
+document.addEventListener('pointerdown', e => {
+  if (!document.body.classList.contains('editing')) return;
+  const src = idOfTarget(e.target);
+  if (!src) return;
+  e.preventDefault();
+  drag = { ...src, x: e.clientX, y: e.clientY, moved: false, ghost: null };
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+  if (!drag.moved) {
+    drag.moved = true;
+    drag.el.classList.add('dragging');
+    drag.ghost = Object.assign(document.createElement('div'), { className: 'ghost', textContent: panelEls[drag.id].dataset.name });
+    document.body.appendChild(drag.ghost);
+  }
+  drag.ghost.style.left = e.clientX + 'px';
+  drag.ghost.style.top = e.clientY + 'px';
+  const over = panelAt(e.clientX, e.clientY);
+  document.querySelectorAll('.over').forEach(el => el !== over && el.classList.remove('over'));
+  if (over && over.dataset.panel !== drag.id) over.classList.add('over');
+});
+function endDrag(e) {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  if (d.ghost) d.ghost.remove();
+  document.querySelectorAll('.over,.dragging').forEach(el => el.classList.remove('over', 'dragging'));
+  if (d.moved) {
+    const over = e && panelAt(e.clientX, e.clientY);
+    if (over) place(d.id, over.dataset.slot);
+    clearPick();
+    return;
+  }
+  // タップ操作: 1 つ目を選び、2 つ目をタップすると入れ替え
+  if (!pick) { pick = d; d.el.classList.add('sel'); return; }
+  if (pick.id === d.id) { clearPick(); return; }
+  if (d.slot) place(pick.id, d.slot);          // 2 つ目が枠のパネル → そこへ置く
+  else if (pick.slot) place(d.id, pick.slot);  // 1 つ目が枠、2 つ目が隠れたパネル
+  clearPick();
+}
+document.addEventListener('pointerup', endDrag);
+document.addEventListener('pointercancel', () => endDrag(null));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setEditing(false); });
+
+applyLayout();
+setView();
 
 connect();
 requestAnimationFrame(render);
