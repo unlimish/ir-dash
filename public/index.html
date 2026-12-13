@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Michroma&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0b0b11; --panel:#15151e; --panel2:#1e1e2a; --line:#2a2a37; --grid:#23232e;
+  --bg:#000000; --panel:#0e0e12; --panel2:#17171d; --line:#26262e; --grid:#1d1d24;
   --fg:#ffffff; --mute:#9a9aac; --dim:#3b3b4a;
   --red:#e10600; --purple:#b138dd; --green:#16d96b; --yellow:#ffd60a; --blue:#2f8cff;
   --thr:var(--green); --brk:var(--red); --clt:var(--blue); --best:var(--purple); --accent:var(--red);
@@ -26,14 +26,13 @@ body::before{content:"";position:fixed;inset:0 0 auto 0;height:4px;background:va
 .label{font-family:var(--wide);font-size:9.5px;font-weight:400;letter-spacing:.06em;color:var(--mute);text-transform:uppercase}
 
 /* ---------- header ---------- */
-header{display:flex;align-items:stretch;gap:22px;padding:22px 2px 16px;margin-bottom:14px;flex-wrap:wrap;
-  border-bottom:1px solid var(--line)}
+header{display:flex;align-items:stretch;gap:22px;padding:22px 2px 16px;margin-bottom:6px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px}
 .brand .mark{font-weight:900;font-style:italic;font-size:22px;letter-spacing:-.02em;line-height:1;
   background:var(--red);padding:6px 14px 6px 10px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 .brand .title{font-family:var(--wide);font-weight:400;font-size:17px;letter-spacing:.02em;text-transform:uppercase;line-height:1}
 .brand .title small{display:block;font-size:8.5px;font-weight:400;letter-spacing:.2em;color:var(--mute);margin-top:4px}
-.session{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;padding-left:22px;border-left:1px solid var(--line)}
+.session{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;padding-left:8px}
 .session b{font-family:var(--wide);font-size:15px;font-weight:400;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
 .session span{font-size:13px;color:var(--mute);font-weight:600}
 .spacer{flex:1}
@@ -49,9 +48,7 @@ header{display:flex;align-items:stretch;gap:22px;padding:22px 2px 16px;margin-bo
 
 /* ---------- grid / panels ---------- */
 .grid{display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr))}
-.panel{background:var(--panel);padding:14px 18px 16px;min-width:0;position:relative;
-  border-top:2px solid var(--line);border-right:2px solid var(--line);border-top-right-radius:14px}
-.panel.hot{border-color:var(--red)}
+.panel{background:var(--panel);padding:16px 18px 18px;min-width:0;position:relative;border-radius:6px}
 .panel>.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;min-height:18px}
 .panel>.head h2{margin:0;font-family:var(--wide);font-size:12px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;line-height:1}
 .s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
@@ -59,8 +56,8 @@ header{display:flex;align-items:stretch;gap:22px;padding:22px 2px 16px;margin-bo
 @media (max-width:700px){.grid>*{grid-column:span 12 !important}body{padding:0 10px 14px}.hstat.sess,.session{display:none}}
 
 /* ---------- speed / gear / rev lights ---------- */
-.leds{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;margin-bottom:16px;padding:6px;background:#0c0c12;border-radius:6px}
-.leds i{height:12px;border-radius:50%/60%;background:#1f1f2a;transition:background .05s}
+.leds{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;margin-bottom:16px;padding:6px;background:#000;border-radius:6px}
+.leds i{height:12px;border-radius:50%/60%;background:#1c1c23;transition:background .05s}
 .leds.flash i{background:var(--blue) !important;box-shadow:0 0 12px var(--blue)}
 .panel.hot{display:flex;flex-direction:column}
 .main{flex:1;display:flex;align-items:center;justify-content:space-between;gap:14px}
@@ -76,7 +73,7 @@ header{display:flex;align-items:stretch;gap:22px;padding:22px 2px 16px;margin-bo
 /* ---------- delta ---------- */
 .delta{font-size:68px;font-weight:900;font-style:italic;line-height:1;margin:6px 0 16px;letter-spacing:-.02em}
 .pos{color:var(--yellow)}.neg{color:var(--green)}
-.dbar{height:10px;background:#0f0f16;position:relative;overflow:hidden}
+.dbar{height:10px;background:#1c1c23;position:relative;overflow:hidden}
 .dbar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--mute)}
 .dbar i{position:absolute;top:0;bottom:0}
 .dscale{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:6px;font-weight:600}
@@ -109,9 +106,9 @@ header{display:flex;align-items:stretch;gap:22px;padding:22px 2px 16px;margin-bo
 .bar .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
 .bar .num{font-size:20px}
 .bar .num small{font-size:11px;color:var(--mute);margin-left:2px}
-.track{height:16px;background:#0f0f16;position:relative;overflow:hidden}
+.track{height:16px;background:#1c1c23;position:relative;overflow:hidden}
 .track i{position:absolute;left:0;top:0;bottom:0;width:0}
-.track::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#0b0b1199 calc(10% - 1px) 10%)}
+.track::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#0e0e12 calc(10% - 1px) 10%)}
 
 /* ---------- canvases ---------- */
 canvas{display:block;width:100%}
@@ -129,7 +126,7 @@ canvas{display:block;width:100%}
 .strip .wide{grid-column:span 2}
 .stat .num{font-size:26px;margin-top:2px;line-height:1.1}
 .stat small{font-size:12px;color:var(--mute);margin-left:4px;font-weight:600}
-.fbar{height:8px;background:#0f0f16;overflow:hidden;margin-top:8px}
+.fbar{height:8px;background:#1c1c23;overflow:hidden;margin-top:8px}
 .fbar i{display:block;height:100%;background:var(--fg)}
 
 /* ---------- lap table (timing tower) ---------- */
@@ -156,7 +153,7 @@ tr.b td:first-child::after{content:"FASTEST";font-family:var(--wide);font-size:8
   </div>
   <div class="session">
     <b id="track">—</b>
-    <span id="car">車両情報待ち</span>
+    <span id="car">Waiting for car info</span>
   </div>
   <div class="spacer"></div>
   <div class="hstat"><div class="label">Lap</div><div class="num" id="lapNo">—</div></div>
@@ -187,7 +184,7 @@ tr.b td:first-child::after{content:"FASTEST";font-family:var(--wide);font-size:8
 
   <!-- Timing -->
   <section class="panel s4">
-    <div class="head"><h2>Timing</h2><span class="legend"><span><b style="background:var(--purple)"></b>最速</span><span><b style="background:var(--green)"></b>更新</span><span><b style="background:var(--yellow)"></b>遅い</span></span></div>
+    <div class="head"><h2>Timing</h2><span class="legend"><span><b style="background:var(--purple)"></b>Fastest</span><span><b style="background:var(--green)"></b>Improved</span><span><b style="background:var(--yellow)"></b>Slower</span></span></div>
     <div class="times">
       <span>Current</span><div class="num cur" id="tCur">--:--.---</div>
       <span>Last</span><div class="num" id="tLast">--:--.---</div>
@@ -232,7 +229,7 @@ tr.b td:first-child::after{content:"FASTEST";font-family:var(--wide);font-size:8
   <section class="panel s7">
     <div class="head">
       <h2>Speed trace</h2>
-      <span class="legend"><span><b style="background:var(--fg)"></b>今周</span><span><b style="background:var(--best)"></b><span id="refName">ベスト周</span></span></span>
+      <span class="legend"><span><b style="background:var(--fg)"></b>Current lap</span><span><b style="background:var(--best)"></b><span id="refName">Best lap</span></span></span>
     </div>
     <canvas id="spd"></canvas>
     <canvas id="inp"></canvas>
@@ -242,7 +239,7 @@ tr.b td:first-child::after{content:"FASTEST";font-family:var(--wide);font-size:8
   <section class="panel s5">
     <div class="head">
       <h2>Track</h2>
-      <span class="legend"><span><b style="background:var(--thr)"></b>アクセル</span><span><b style="background:var(--brk)"></b>ブレーキ</span><span><b style="background:#9a9aab"></b>惰性</span></span>
+      <span class="legend"><span><b style="background:var(--thr)"></b>Throttle</span><span><b style="background:var(--brk)"></b>Brake</span><span><b style="background:#9a9aab"></b>Coast</span></span>
     </div>
     <canvas id="map"></canvas>
   </section>
@@ -255,7 +252,7 @@ tr.b td:first-child::after{content:"FASTEST";font-family:var(--wide);font-size:8
         <thead><tr><th>Lap</th><th>Time</th><th>S1</th><th>S2</th><th>S3</th><th>Gap</th><th>Fuel used</th><th>Top speed</th></tr></thead>
         <tbody id="laps"></tbody>
       </table>
-      <div class="empty" id="lapsEmpty">まだ完了した周はありません</div>
+      <div class="empty" id="lapsEmpty">No completed laps yet</div>
     </div>
   </section>
 </div>
@@ -395,9 +392,9 @@ function fit(c) {
   return [x, r.width, r.height];
 }
 function refLap() {
-  if (S.best) { const o = S.laps.get(S.best.lap); if (o && o.pts.length > 30) return { o, name: `ベスト周 (L${S.best.lap})` }; }
+  if (S.best) { const o = S.laps.get(S.best.lap); if (o && o.pts.length > 30) return { o, name: `Best lap (L${S.best.lap})` }; }
   const last = S.done[S.done.length - 1];
-  if (last) { const o = S.laps.get(last.lap); if (o && o.pts.length > 30) return { o, name: `前周 (L${last.lap})` }; }
+  if (last) { const o = S.laps.get(last.lap); if (o && o.pts.length > 30) return { o, name: `Last lap (L${last.lap})` }; }
   return null;
 }
 // F1 の配色: 紫 = セッション最速, 緑 = 自己ベスト更新 / 前周より速い, 黄 = 遅い
@@ -482,7 +479,7 @@ function render() {
   drawWheel(steer);
   drawG();
   const ref = refLap();
-  $('refName').textContent = ref ? ref.name : '比較する周なし';
+  $('refName').textContent = ref ? ref.name : 'No reference lap';
   drawDist(ref);
   drawMap(ref, d);
 }
@@ -614,7 +611,7 @@ function drawMap(ref, d) {
   const pts = [...outline, ...(cur ? cur.pts : [])].filter(p => p.la);
   if (pts.length < 2) {
     x.fillStyle = C.mute; x.font = `600 14px ${FONT}`; x.textAlign = 'center';
-    x.fillText('走行するとコース形状が描かれます', w / 2, h / 2); x.textAlign = 'left';
+    x.fillText('Track map appears once you start driving', w / 2, h / 2); x.textAlign = 'left';
     return;
   }
   const k = Math.cos(pts[0].la * Math.PI / 180);
