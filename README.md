@@ -1,68 +1,68 @@
-# iRacing テレメトリ・ダッシュボード
+# iRacing Live Telemetry Dashboard
 
-iRacing の走行中データを Windows PC から中継サーバーへ送り、ブラウザでダッシュボード表示する仕組みです。
-Cloudflare Tunnel（cloudflared）でローカルのサーバーを一時的に公開するので、遠隔の相手も同じ画面を見られます。
+Streams live iRacing data from your Windows PC to a small relay server and shows it as a dashboard in the browser.
+The local server is exposed temporarily through Cloudflare Tunnel (`cloudflared`), so people watching remotely see the same screen.
 
 ```
-[iRacing] ──共有メモリ──> [collector.py] ──ws://127.0.0.1──> [server.py :8080]
-                                                                    │
-                                              cloudflared tunnel ───┘
-                                                                    │
-                                              https://xxxx.trycloudflare.com/?key=...
-                                                   (ブラウザ: 遠隔の閲覧者・自分)
+[iRacing] ──shared memory──> [collector.py] ──ws://127.0.0.1──> [server.py :8080]
+                                                                       │
+                                                 cloudflared tunnel ───┘
+                                                                       │
+                                                 https://xxxx.trycloudflare.com/?key=...
+                                                      (browsers: remote viewers and you)
 ```
 
-## 1. 準備（iRacing PC 側）
+## 1. Setup (on the iRacing PC)
 
 ```powershell
 pip install -r requirements.txt
 ```
 
-`cloudflared` を入れておきます（Windows なら `winget install Cloudflare.cloudflared`）。
+Install `cloudflared` as well (on Windows: `winget install Cloudflare.cloudflared`).
 
-## 2. 中継サーバーを起動
+## 2. Start the relay server
 
 ```powershell
-$env:COLLECTOR_TOKEN = "長いランダム文字列"   # 収集側との合言葉（外に出さない）
-$env:VIEW_KEY       = "閲覧用の合言葉"        # ダッシュボードを見るための鍵
+$env:COLLECTOR_TOKEN = "a-long-random-string"   # shared secret with the collector (keep it private)
+$env:VIEW_KEY       = "viewer-passphrase"       # key needed to open the dashboard
 python server.py
 ```
 
-## 3. 公開（別ターミナル）
+## 3. Publish it (in another terminal)
 
 ```powershell
 cloudflared tunnel --url http://localhost:8080
 ```
 
-表示された `https://xxxx.trycloudflare.com` に `?key=閲覧用の合言葉` を付けて共有します。
-例: `https://xxxx.trycloudflare.com/?key=閲覧用の合言葉`
+Append `?key=<viewer passphrase>` to the `https://xxxx.trycloudflare.com` URL it prints and share that.
+Example: `https://xxxx.trycloudflare.com/?key=viewer-passphrase`
 
-## 4. 収集を開始（iRacing で走行する前後どちらでも可）
+## 4. Start collecting (before or after you get on track)
 
 ```powershell
-python collector.py --token 長いランダム文字列 --record
+python collector.py --token a-long-random-string --record
 ```
 
-- `--record` を付けると `telemetry_日時.csv` にも保存されます。走行後に見返したり、ほかの人に渡す参考データとして使えます。
-- iRacing が起動していない間は「テレメトリ待ち」と表示されます。
+- With `--record`, data is also saved to `telemetry_<date>_<time>.csv`, handy for reviewing a session afterwards or sharing it as reference data.
+- While iRacing is not running, the dashboard shows **WAITING**.
 
-## ダッシュボードの見方
+## Reading the dashboard
 
-MacBook や iPad（横・縦）では 1 画面に収まり、スクロールせずに全体が見えます（スマホでは縦に並べてスクロール）。
+On a MacBook or an iPad (landscape or portrait) the whole dashboard fits on one screen with no scrolling. On phones the panels stack vertically and scroll.
 
-- **左**: 速度・ギア・回転数（シフトランプ付き）と **Timing**（現在・前周・ベスト、セクター）
-- **Timing**: コースを距離で 3 等分したセクター（S1〜S3）と 24 のミニセクター。F1 のタイミング画面と同じく、紫 = セッション最速、緑 = 前周より速い / 自己ベスト更新、黄 = 遅い
-- **Speed trace**: 今周（白）とベスト周（紫）の速度を、コース上の位置（0〜100%）でそろえて重ねたグラフ。下のグラフはアクセル（上向き）とブレーキ（下向き）
-- **Track**: 今周の走行ラインを、アクセル（緑）・ブレーキ（赤）・惰性（灰）で色分け
-- **下段**: ペダル入力、ベストとの差（Delta）、ハンドル角と G、燃料（1周あたりの消費と残り周回）・油温・水温
-- **Lap history**: 周ごとのタイム・セクタータイム（紫/緑/黄）・ベスト差・燃料消費・最高速（周が増えるとこの枠の中だけスクロール。画面が狭いと最高速の列は省略）
+- **Left**: speed, gear and RPM with F1-style rev lights (green → red → purple, flashing blue at the shift point), and **Timing** (current, last and best lap, sectors).
+- **Timing**: the lap is split by distance into three equal sectors (S1–S3) and 24 mini-sectors. Colours follow F1 timing screens: purple = session fastest, green = improved on the previous lap / personal best, yellow = slower.
+- **Speed trace**: speed on the current lap (white) and the best lap (purple), aligned by position on track (0–100%). Below it, throttle (up) and brake (down).
+- **Track**: the current lap's line, coloured by input: throttle (green), brake (red), coast (grey).
+- **Bottom row**: pedal inputs, delta to best lap, steering angle and G-force, fuel (usage per lap and laps remaining), oil and water temperature.
+- **Lap history**: lap time, sector times (purple / green / yellow), gap to best, fuel used and top speed per lap. When the list grows, only this panel scrolls. On narrower screens the top-speed column is hidden.
 
-サーバーは直近10分を保持しているので、途中からページを開いても前の周と比べられます。
+The server keeps the last 10 minutes, so viewers who open the page mid-session can still compare with earlier laps.
 
-## 注意点
+## Notes
 
-- **クイックトンネルの URL は起動のたびに変わります。** 固定 URL が必要なら Cloudflare の名前付きトンネル＋Cloudflare Access（メール認証）の利用を検討してください。
-- 閲覧キーは URL に含まれるので、公開チャットなどには貼らないでください。
-- Cloudflare 経由のため表示は数百ミリ秒遅れます。通話で一緒に見る分には実用上問題ない想定です。
-- `SteeringWheelAngle` や `LatAccel` の符号（左右の向き）は車両・設定で見え方が逆になることがあるので、必要なら `public/index.html` の符号を反転してください。
-- iRacing 変数名は pyirsdk の仕様に合わせています。実機で値が取れない項目があれば `FIELDS` から外してください。
+- **The quick-tunnel URL changes every time you start it.** For a fixed URL, consider a named Cloudflare Tunnel with Cloudflare Access (email login).
+- The viewer key is part of the URL, so don't paste it into public chats.
+- Going through Cloudflare adds a few hundred milliseconds of delay. That's fine for watching together on a call.
+- The sign (left/right) of `SteeringWheelAngle` and `LatAccel` can appear reversed depending on the car or settings. Flip the sign in `public/index.html` if needed.
+- iRacing variable names follow pyirsdk. If a field has no value on your setup, remove it from `FIELDS` in `collector.py`.
