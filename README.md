@@ -1,4 +1,14 @@
+<p align="center">
+  <img src="docs/banner.png" alt="iR Live Timing — real-time iRacing telemetry dashboard" width="100%">
+</p>
+
 # iRacing Live Telemetry Dashboard
+
+<p align="center">
+  <img src="docs/screenshot.png" alt="Dashboard screenshot: speed and gear, lap and sector timing, speed trace, lap history, track map, inputs, delta, steering, G-force and car status" width="100%">
+  <br>
+  <sub>The dashboard on a MacBook Air-sized screen (sample data). Everything fits on one screen with no scrolling.</sub>
+</p>
 
 Streams live iRacing data from your Windows PC to a small relay server and shows it as a dashboard in the browser.
 The local server is exposed temporarily through Cloudflare Tunnel (`cloudflared`), so people watching remotely see the same screen.
