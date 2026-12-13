@@ -23,6 +23,26 @@ history = deque(maxlen=10 * 60 * 10)  # 10 分ぶん
 viewers = set()
 latest_meta = None
 frame_count = 0
+# 全車データ: 最新のスナップショットと、車ごとのラップタイム記録（途中から開いた人にも見せる）
+latest_cars = None
+car_laps = {}          # idx -> [[完了した周回数, ラップタイム], ...]
+car_last = {}          # idx -> 直前に見た LastLapTime
+session_num = None
+MAX_CAR_LAPS = 200
+
+
+def record_car_laps(rows):
+    """LastLapTime が変わった車の周回を記録する（行の並びは collector.py の CAR_FIELDS）"""
+    for row in rows:
+        idx, lap_completed, last = row[0], row[4], row[8]
+        if last is None:
+            continue
+        # 最初に見た値は以前の周のものなので記録せず、変化したときだけ記録する（-1 = まだタイムなし）
+        if idx in car_last and car_last[idx] != last and last > 0:
+            laps = car_laps.setdefault(idx, [])
+            laps.append([lap_completed, last])
+            del laps[:-MAX_CAR_LAPS]
+        car_last[idx] = last
 
 
 def check(given, expected):
@@ -48,7 +68,7 @@ async def index(request):
 
 
 async def ws_collector(request):
-    global latest_meta, frame_count
+    global latest_meta, frame_count, latest_cars, session_num
     if not check(request.query.get("token"), COLLECTOR_TOKEN):
         return web.Response(status=401, text="unauthorized")
 
@@ -65,6 +85,14 @@ async def ws_collector(request):
                 continue
             if "meta" in m:
                 latest_meta = msg.data
+                num = (m["meta"] or {}).get("sessionNum")
+                if num != session_num:  # セッションが変わったら記録をやり直す
+                    session_num = num
+                    car_laps.clear()
+                    car_last.clear()
+            elif "c" in m:
+                latest_cars = msg.data
+                record_car_laps(m["c"] or [])
             elif m.get("d") is not None:
                 frame_count += 1
                 if frame_count % HISTORY_EVERY == 0:
@@ -85,6 +113,9 @@ async def ws_viewer(request):
     if latest_meta:
         await ws.send_str(latest_meta)
     await ws.send_str('{"history":[' + ",".join(history) + "]}")
+    await ws.send_str(json.dumps({"carlaps": car_laps}))
+    if latest_cars:
+        await ws.send_str(latest_cars)
     viewers.add(ws)
     try:
         async for _ in ws:  # viewer からの送信は使わない

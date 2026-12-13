@@ -25,6 +25,14 @@ FIELDS = [
 ]
 PRECISION = {"Lat": 7, "Lon": 7}  # 地図用に緯度経度だけ細かく
 
+# 全車のデータ（タイミング画面用）。1 台 1 行にまとめて約 10Hz で送る
+CAR_FIELDS = [
+    "CarIdxPosition", "CarIdxClassPosition", "CarIdxLap", "CarIdxLapCompleted",
+    "CarIdxLapDistPct", "CarIdxF2Time", "CarIdxEstTime",
+    "CarIdxLastLapTime", "CarIdxBestLapTime", "CarIdxOnPitRoad", "CarIdxTrackSurface",
+]
+CAR_RATE = 10  # Hz
+
 
 def read_frame(ir):
     frame = {}
@@ -37,18 +45,68 @@ def read_frame(ir):
 
 
 def read_meta(ir):
-    """コース名・車名・シフトランプ用回転数（取れなければ None）"""
-    meta = {"track": None, "car": None, "redline": None, "shiftRpm": None}
+    """コース名・車名・シフトランプ用回転数・セッション種別・ドライバー一覧（取れなければ None）"""
+    meta = {"track": None, "car": None, "redline": None, "shiftRpm": None,
+            "playerIdx": None, "sessionNum": None, "sessionType": None, "drivers": []}
     try:
         meta["track"] = ir["WeekendInfo"]["TrackDisplayName"]
         di = ir["DriverInfo"]
         meta["redline"] = di.get("DriverCarRedLine")
         meta["shiftRpm"] = di.get("DriverCarSLShiftRPM")
-        me = di["Drivers"][di["DriverCarIdx"]]
+        meta["playerIdx"] = di["DriverCarIdx"]
+        me = next((d for d in di["Drivers"] if d["CarIdx"] == di["DriverCarIdx"]), {})
         meta["car"] = me.get("CarScreenName")
+        meta["drivers"] = [
+            {
+                "idx": d["CarIdx"],
+                "num": d.get("CarNumber"),
+                "name": d.get("UserName"),
+                "abbr": d.get("AbbrevName"),
+                "team": d.get("TeamName"),
+                "car": d.get("CarScreenNameShort") or d.get("CarScreenName"),
+                "cls": d.get("CarClassShortName"),
+                "clsColor": d.get("CarClassColor"),
+                "ir": d.get("IRating"),
+                "lic": d.get("LicString"),
+                "estLap": d.get("CarClassEstLapTime"),
+            }
+            for d in di["Drivers"]
+            if not d.get("CarIsPaceCar") and not d.get("IsSpectator")
+        ]
+    except Exception:
+        pass
+    try:
+        num = ir["SessionNum"]
+        meta["sessionNum"] = num
+        meta["sessionType"] = ir["SessionInfo"]["Sessions"][num].get("SessionType")
     except Exception:
         pass
     return meta
+
+
+def read_cars(ir, idxs):
+    """全車の順位・周回・コース上の位置・タイム差など。1 台 1 行: [idx, ...CAR_FIELDS の順]"""
+    cols = [ir[name] or [] for name in CAR_FIELDS]
+    rows = []
+    for i in idxs:
+        if i >= len(cols[4]) or cols[4][i] is None or cols[4][i] < 0:
+            continue  # コースにいない車（観戦中・未出走など）
+        row = [i]
+        for c in cols:
+            v = c[i] if i < len(c) else None
+            if isinstance(v, bool):
+                v = int(v)
+            elif isinstance(v, float):
+                v = round(v, 4)
+            row.append(v)
+        rows.append(row)
+    session = {
+        "time": round(ir["SessionTime"] or 0, 3),
+        "timeRemain": ir["SessionTimeRemain"],
+        "lapsRemain": ir["SessionLapsRemainEx"],
+        "state": ir["SessionState"],
+    }
+    return {"t": time.time(), "c": rows, "s": session}
 
 
 def main():
@@ -74,6 +132,8 @@ def main():
     ws = None
     last_meta = 0.0
     last_wait_msg = 0.0
+    last_cars = 0.0
+    car_idxs = []
 
     try:
         while True:
@@ -91,8 +151,13 @@ def main():
                     ir.freeze_var_buffer_latest()
                     now = time.time()
                     if now - last_meta > 5:
-                        ws.send(json.dumps({"meta": read_meta(ir)}))
+                        meta = read_meta(ir)
+                        car_idxs = [d["idx"] for d in meta["drivers"]]
+                        ws.send(json.dumps({"meta": meta}))
                         last_meta = now
+                    if now - last_cars >= 1.0 / CAR_RATE and car_idxs:
+                        ws.send(json.dumps(read_cars(ir, car_idxs), separators=(",", ":")))
+                        last_cars = now
                     frame = read_frame(ir)
                     ws.send(json.dumps({"t": now, "d": frame}))
                     if writer:

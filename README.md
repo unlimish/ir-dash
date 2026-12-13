@@ -7,7 +7,13 @@
 <p align="center">
   <img src="docs/screenshot.png" alt="Dashboard screenshot: speed and gear, lap and sector timing, speed trace, lap history, track map, inputs, delta, steering, G-force and car status" width="100%">
   <br>
-  <sub>The dashboard on a MacBook Air-sized screen (sample data). Everything fits on one screen with no scrolling.</sub>
+  <sub>Dashboard view on a MacBook Air-sized screen (simulated data). Everything fits on one screen with no scrolling.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/timing.png" alt="Timing view: leaderboard with intervals, gaps, last and best laps and sector times for every car, plus battle, relative and driver lap panels" width="100%">
+  <br>
+  <sub>Timing view: every car's lap times, sectors and gaps, F1 Dash style (simulated data).</sub>
 </p>
 
 Streams live iRacing data from your Windows PC to a small relay server and shows it as a dashboard in the browser.
@@ -65,9 +71,35 @@ On a MacBook or an iPad (landscape or portrait) the whole dashboard fits on one 
 - **Speed trace**: speed on the current lap (white) and the best lap (purple), aligned by position on track (0–100%). Below it, throttle (up) and brake (down).
 - **Track**: the current lap's line, coloured by input: throttle (green), brake (red), coast (grey).
 - **Bottom row**: pedal inputs, delta to best lap, steering angle and G-force, fuel (usage per lap and laps remaining), oil and water temperature.
-- **Lap history**: lap time, sector times (purple / green / yellow), gap to best, fuel used and top speed per lap. When the list grows, only this panel scrolls. On narrower screens the top-speed column is hidden.
+- **Lap history**: lap time, sector times (purple / green / yellow), gap to best, fuel used and top speed per lap. When the list grows, only this panel scrolls. On narrower screens some columns are hidden.
 
-The server keeps the last 10 minutes, so viewers who open the page mid-session can still compare with earlier laps.
+### Edit mode: rearrange the dashboard
+
+Click **Edit layout** in the header.
+
+- Drag a panel onto another panel to swap their places.
+- Extra panels that are hidden by default (**Standings**, **Battle**, **Relative**) are listed at the top. Drag one onto a panel to replace it. The replaced panel moves to the list.
+- On touch screens, tap one panel (or a hidden panel in the list), then tap the panel you want to swap it with.
+- **Reset** restores the default layout. **Done** (or Esc) leaves edit mode.
+
+Every panel adapts to the size of the slot it's in. The layout is saved in the browser, so each viewer can have their own.
+
+<p align="center"><img src="docs/edit.png" alt="Edit mode with dashed outlines on every panel and a tray of hidden panels" width="80%"></p>
+
+## Reading the Timing view
+
+Open the **Timing** tab in the header (or add `#timing` to the URL). It shows every car in the session, similar to F1 Dash.
+
+- **Leaderboard**: position, number (coloured by car class), driver, car, interval to the car ahead, gap to the leader, last and best lap, the latest S1–S3 sector times, laps completed, iRating, and pit status (**PIT**, number of stops). Your row is marked in red. In multi-class sessions, each driver's class and class position are shown next to the name.
+  - In races, interval and gap are real time gaps on track. Cars a lap or more down show **+1 LAP** etc.
+  - In practice and qualifying, interval and gap compare best lap times.
+- **Battle**: the cars directly ahead of and behind you, the gap to each, their last lap compared with yours, and whether the gap is shrinking or growing per lap (shown after you complete two laps).
+- **Relative**: the cars nearest to you on track, with the time gap. Cars a lap ahead of you are orange, cars a lap behind are blue.
+- **Driver laps**: lap-by-lap times with sectors for any driver. Tap a row in the leaderboard to switch driver. **vs your best** compares each lap with your best lap.
+
+Colours are the same as on the dashboard: purple = fastest in the class, green = personal best, yellow = slower.
+
+The server keeps the last 10 minutes of your telemetry and every car's lap times for the current session, so viewers who open the page mid-session can still compare with earlier laps. Sector times of other cars are measured in the browser, so they start appearing once the page has been open for a sector or two.
 
 ## Notes
 
@@ -75,4 +107,6 @@ The server keeps the last 10 minutes, so viewers who open the page mid-session c
 - The viewer key is part of the URL, so don't paste it into public chats.
 - Going through Cloudflare adds a few hundred milliseconds of delay. That's fine for watching together on a call.
 - The sign (left/right) of `SteeringWheelAngle` and `LatAccel` can appear reversed depending on the car or settings. Flip the sign in `public/index.html` if needed.
+- The Timing view needs the updated `collector.py` (it now also sends every car's position, lap times and the driver list, about 10 times a second). With an older collector the Timing view stays empty.
+- Sectors are the lap split into three equal parts by distance, not iRacing's official sector lines.
 - iRacing variable names follow pyirsdk. If a field has no value on your setup, remove it from `FIELDS` in `collector.py`.
