@@ -62,12 +62,16 @@ try {
         -RedirectStandardOutput "$logs\cloudflared.out.log" -RedirectStandardError $cfLog
 
     $url = $null
-    for ($i = 0; $i -lt 60 -and -not $url -and -not $cf.HasExited; $i++) {
+    for ($i = 0; $i -lt 120 -and -not $url -and -not $cf.HasExited; $i++) {
         Start-Sleep -Milliseconds 500
-        try {
-            $text = [IO.File]::ReadAllText($cfLog)
-        } catch {
-            continue  # log not created yet or still locked
+        # cloudflared keeps the log open for writing, so open it with FileShare.ReadWrite
+        # ([IO.File]::ReadAllText fails on a file another process is writing to)
+        $text = ''
+        foreach ($f in $cfLog, "$logs\cloudflared.out.log") {
+            try {
+                $fs = [IO.File]::Open($f, 'Open', 'Read', 'ReadWrite')
+                try { $text += (New-Object IO.StreamReader($fs)).ReadToEnd() } finally { $fs.Dispose() }
+            } catch {}
         }
         $m = [regex]::Match($text, 'https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com')
         if ($m.Success) { $url = $m.Value }
