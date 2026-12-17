@@ -132,8 +132,8 @@ app.router.add_get("/ws/viewer", ws_viewer)
 
 if __name__ == "__main__":
     if not COLLECTOR_TOKEN:
-        raise SystemExit("環境変数 COLLECTOR_TOKEN を設定してください")
+        raise SystemExit("Set the COLLECTOR_TOKEN environment variable")
     if not VIEW_KEY:
-        print("注意: VIEW_KEY 未設定のため、URL を知っている人は誰でも閲覧できます")
+        print("Warning: VIEW_KEY is not set, so anyone with the URL can view the dashboard")
     # 外への公開は cloudflared に任せ、待ち受けはローカルだけにする
     web.run_app(app, host="127.0.0.1", port=PORT)
