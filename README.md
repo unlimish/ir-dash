@@ -36,6 +36,17 @@ pip install -r requirements.txt
 
 Install `cloudflared` as well (on Windows: `winget install Cloudflare.cloudflared`).
 
+## Quick start (Windows)
+
+Double-click **`start.cmd`**. It starts the relay server, opens the Cloudflare tunnel and starts the collector, all in one window:
+
+- New secrets (`COLLECTOR_TOKEN`, `VIEW_KEY`) are made on every start.
+- The share URL (`https://xxxx.trycloudflare.com/?key=...`) is printed, copied to the clipboard and opened in your browser. It is also saved to `logs/share-url.txt`.
+- CSV recordings go to `recordings/`; server and tunnel logs go to `logs/`.
+- Press **Ctrl+C** or close the window to stop everything.
+
+The steps below do the same thing by hand.
+
 ## 2. Start the relay server
 
 ```powershell

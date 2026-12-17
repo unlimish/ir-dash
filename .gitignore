@@ -3,3 +3,5 @@ __pycache__/
 telemetry_*.csv
 .env
 .venv/
+logs/
+recordings/
