@@ -110,4 +110,7 @@ The server keeps the last 10 minutes of your telemetry and every car's lap times
 - The sign (left/right) of `SteeringWheelAngle` and `LatAccel` can appear reversed depending on the car or settings. Flip the sign in `public/index.html` if needed.
 - The Timing view needs the updated `collector.py` (it now also sends every car's position, lap times and the driver list, about 10 times a second). With an older collector the Timing view stays empty.
 - Sectors are the lap split into three equal parts by distance, not iRacing's official sector lines.
+- iRacing does not provide latitude/longitude live, so `collector.py` draws the track map by integrating the car's speed and heading, starting from the start/finish line. The map appears after you cross the line once, and each lap is corrected so it closes on itself. If the map comes out mirrored, press **Flip** on the Track panel (the choice is saved in the browser).
+- iRacing resets its lap clock 1–2 seconds after you cross the line, so the dashboard times each lap itself from the line crossing. When the session changes or you reset to the garage, lap numbers start again, and the dashboard starts its own lap list again too.
+- The page has Open Graph tags, so a shared link shows a preview card (`docs/ogp.png`). The preview only works for links that include `?key=`, because the page is not served without it.
 - iRacing variable names follow pyirsdk. If a field has no value on your setup, remove it from `FIELDS` in `collector.py`.

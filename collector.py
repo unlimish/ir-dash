@@ -9,6 +9,7 @@ iRacing テレメトリ収集スクリプト（iRacing が動いている Window
 import argparse
 import csv
 import json
+import math
 import time
 from datetime import datetime
 
@@ -21,9 +22,10 @@ FIELDS = [
     "LapCurrentLapTime", "LapLastLapTime", "LapBestLapTime", "LapDeltaToBestLap",
     "Speed", "RPM", "Gear", "Throttle", "Brake", "Clutch", "SteeringWheelAngle",
     "LatAccel", "LongAccel", "FuelLevel", "FuelLevelPct", "OilTemp", "WaterTemp",
-    "Lat", "Lon", "IsOnTrack", "OnPitRoad",
+    "IsOnTrack", "OnPitRoad", "YawNorth", "VelocityX", "VelocityY",
 ]
-PRECISION = {"Lat": 7, "Lon": 7}  # 地図用に緯度経度だけ細かく
+# Lat/Lon は .ibt にしか記録されずライブでは空なので、コース図は PosX/PosY（下の PosTracker）で描く
+POS_FIELDS = ["PosX", "PosY"]
 
 # 全車のデータ（タイミング画面用）。1 台 1 行にまとめて約 10Hz で送る
 CAR_FIELDS = [
@@ -34,14 +36,54 @@ CAR_FIELDS = [
 CAR_RATE = 10  # Hz
 
 
-def read_frame(ir):
+def read_frame(ir, tracker):
     frame = {}
     for name in FIELDS:
         v = ir[name]
         if isinstance(v, float):
-            v = round(v, PRECISION.get(name, 4))
+            v = round(v, 4)
         frame[name] = v
+    frame["PosX"], frame["PosY"] = tracker.update(frame)
     return frame
+
+
+class PosTracker:
+    """車の速度（車体基準）と向きを積分して、スタートラインを原点にした位置（m）を出す。
+    iRacing はライブで緯度経度を出さないため。毎周ラインを越えるたびに原点に戻すので誤差は 1 周分だけ。"""
+
+    def __init__(self):
+        self.prev = None
+        self.x = self.y = 0.0
+        self.ok = False  # 一度スタートラインを越えるまでは原点が決まらないので出さない
+
+    def update(self, f):
+        t, pct, yaw = f.get("SessionTime"), f.get("LapDistPct"), f.get("YawNorth")
+        vx, vy = f.get("VelocityX"), f.get("VelocityY")
+        if None in (t, pct, yaw, vx, vy):
+            self.prev = None
+            return None, None
+        p = self.prev
+        self.prev = (t, pct, yaw, vx, vy)
+        if not f.get("IsOnTrack"):
+            self.ok = False
+        if p is None or not f.get("IsOnTrack"):
+            return None, None
+        dt = t - p[0]
+        if not 0 < dt < 0.5:  # 一時停止・リプレイ・セッション切替
+            return (round(self.x, 2), round(self.y, 2)) if self.ok else (None, None)
+        dyaw = (yaw - p[2] + math.pi) % (2 * math.pi) - math.pi
+        a = p[2] + dyaw / 2
+        mx, my = (vx + p[3]) / 2, (vy + p[4]) / 2
+        dx = (mx * math.cos(a) - my * math.sin(a)) * dt
+        dy = (mx * math.sin(a) + my * math.cos(a)) * dt
+        if p[1] - pct > 0.5:  # スタートラインを越えた: 越えた後の分だけ残して原点からやり直す
+            k = pct / max(1e-6, (1 - p[1]) + pct)
+            self.x, self.y = dx * k, dy * k
+            self.ok = True
+        else:
+            self.x += dx
+            self.y += dy
+        return (round(self.x, 2), round(self.y, 2)) if self.ok else (None, None)
 
 
 def read_meta(ir):
@@ -112,9 +154,9 @@ def read_cars(ir, idxs):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", default="ws://127.0.0.1:8080/ws/collector")
-    ap.add_argument("--token", required=True, help="server.py の COLLECTOR_TOKEN と同じ値")
-    ap.add_argument("--rate", type=float, default=30, help="送信レート Hz（iRacing は 60Hz まで）")
-    ap.add_argument("--record", action="store_true", help="CSV にも保存する")
+    ap.add_argument("--token", required=True, help="same value as COLLECTOR_TOKEN on server.py")
+    ap.add_argument("--rate", type=float, default=30, help="send rate in Hz (iRacing updates at up to 60 Hz)")
+    ap.add_argument("--record", action="store_true", help="also save the telemetry to a CSV file")
     args = ap.parse_args()
 
     url = f"{args.server}?token={args.token}"
@@ -124,9 +166,9 @@ def main():
     if args.record:
         name = f"telemetry_{datetime.now():%Y%m%d_%H%M%S}.csv"
         csv_file = open(name, "w", newline="", encoding="utf-8")
-        writer = csv.DictWriter(csv_file, fieldnames=["timestamp"] + FIELDS)
+        writer = csv.DictWriter(csv_file, fieldnames=["timestamp"] + FIELDS + POS_FIELDS)
         writer.writeheader()
-        print(f"CSV に記録します: {name}")
+        print(f"Recording to CSV: {name}")
 
     ir = irsdk.IRSDK()
     ws = None
@@ -134,6 +176,7 @@ def main():
     last_wait_msg = 0.0
     last_cars = 0.0
     car_idxs = []
+    tracker = PosTracker()
 
     try:
         while True:
@@ -141,7 +184,7 @@ def main():
                 if ws is None:
                     ws = websocket.create_connection(url, timeout=5)
                     last_meta = 0.0
-                    print("サーバーに接続しました")
+                    print("Connected to the server")
 
                 if not (ir.is_initialized and ir.is_connected):
                     ir.shutdown()
@@ -158,7 +201,7 @@ def main():
                     if now - last_cars >= 1.0 / CAR_RATE and car_idxs:
                         ws.send(json.dumps(read_cars(ir, car_idxs), separators=(",", ":")))
                         last_cars = now
-                    frame = read_frame(ir)
+                    frame = read_frame(ir, tracker)
                     ws.send(json.dumps({"t": now, "d": frame}))
                     if writer:
                         writer.writerow({"timestamp": now, **frame})
@@ -166,16 +209,16 @@ def main():
                 else:
                     ws.send(json.dumps({"t": time.time(), "d": None}))
                     if time.time() - last_wait_msg > 10:
-                        print("iRacing を待っています（走行画面に入ると送信が始まります）")
+                        print("Waiting for iRacing (sending starts once you are in the car)")
                         last_wait_msg = time.time()
                     time.sleep(1)
 
             except (websocket.WebSocketException, OSError) as e:
-                print(f"サーバーとの接続が切れました。2秒後に再接続します: {e}")
+                print(f"Lost connection to the server, reconnecting in 2 s: {e}")
                 ws = None
                 time.sleep(2)
     except KeyboardInterrupt:
-        print("終了します")
+        print("Exiting")
     finally:
         if csv_file:
             csv_file.close()

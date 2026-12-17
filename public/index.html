@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Live Timing</title>
+<meta name="description" content="Real-time iRacing telemetry in an F1-style timing screen.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="iR Live Timing">
+<meta property="og:description" content="Real-time iRacing telemetry in an F1-style timing screen.">
+<meta property="og:image" content="https://raw.githubusercontent.com/unlimish/ir-dash/main/docs/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/unlimish/ir-dash/main/docs/ogp.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Michroma&display=swap" rel="stylesheet">
@@ -174,6 +183,9 @@ tr.b td.t::before{content:"FASTEST";font-family:var(--wide);font-size:7.5px;lett
 .hbtn{flex:none;font:inherit;font-family:var(--wide);font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;
   color:#fff;background:rgba(0,0,0,.28);border:0;padding:7px 11px;border-radius:3px}
 .hbtn:hover{background:rgba(0,0,0,.45)}
+.mini-btn{flex:none;font:inherit;font-family:var(--wide);font-size:8.5px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;
+  color:var(--mute);background:#26262f;border:0;padding:4px 7px;margin-right:auto}
+.mini-btn:hover,.mini-btn.on{color:var(--fg);background:#34343f}
 body.v-timing #editBtn{display:none}
 
 /* ---------- edit mode ---------- */
@@ -345,6 +357,7 @@ table.mini tr.me td{background:#1d1013}
   <section class="panel" data-panel="map" data-name="Track">
     <div class="head">
       <h2>Track</h2>
+      <button class="mini-btn" id="flipMap" type="button" title="Mirror the track map">Flip</button>
       <span class="legend"><span><b style="background:var(--thr)"></b>Throttle</span><span><b style="background:var(--brk)"></b>Brake</span><span><b style="background:#9a9aab"></b>Coast</span></span>
     </div>
     <div class="cv"><canvas id="map"></canvas></div>
@@ -453,7 +466,7 @@ function reset() {
         miniBest: Array(MINI).fill(Infinity), secBest: Array(SEC).fill(Infinity),
         // 全車（タイミング画面）
         drivers: new Map(), cars: new Map(), clsBest: new Map(), gapLog: new Map(),
-        sess: null, carSeen: null, sessNum: undefined, sel: null };
+        sess: null, carSeen: null, sessNum: undefined, sel: null, flip: localStorage.getItem('irdash.flip') === '1' };
 }
 reset();
 
@@ -465,9 +478,39 @@ $('minis').innerHTML = [0, 1, 2].map(s => '<div>' + '<i></i>'.repeat(PER) + '</d
 const minis = [...$('minis').querySelectorAll('i')];
 
 function lapObj(n) {
-  if (!S.laps.has(n)) S.laps.set(n, { pts: [], fuelStart: null, top: 0 });
+  if (!S.laps.has(n)) S.laps.set(n, { pts: [], fuelStart: null, top: 0, t0: null, fromLine: false });
   return S.laps.get(n);
 }
+// 自分の周回データだけやり直す（セッション切替・リセットで SessionTime が巻き戻ったとき）
+function resetOwn() {
+  Object.assign(S, { laps: new Map(), done: [], best: null, lastSeen: null, curLap: null,
+    miniBest: Array(MINI).fill(Infinity), secBest: Array(SEC).fill(Infinity) });
+}
+// スタートラインを越えた時刻を前後 2 フレームから補間（越えていなければ null）
+function lineCross(a, b) {
+  if (!a || !(a.LapDistPct > 0.9 && b.LapDistPct < 0.1)) return null;
+  const k = (1 - a.LapDistPct) / ((1 - a.LapDistPct) + b.LapDistPct || 1);
+  return a.SessionTime + (b.SessionTime - a.SessionTime) * k;
+}
+// コース図用の位置（m）。collector の PosX/PosY、無ければ緯度経度（.ibt 由来のデータ用）
+function posOf(d) {
+  if (d.PosX != null && d.PosY != null) return [d.PosX, d.PosY];
+  if (d.Lat && d.Lon) return [d.Lon * 111320 * Math.cos(d.Lat * Math.PI / 180), d.Lat * 110540];
+  return null;
+}
+// 1 周の始点と終点のずれ（積分の誤差）を周回距離に比例して戻す
+function closeLoop(pts) {
+  const xy = pts.filter(p => p.x != null);
+  if (xy.length < 30) return;
+  const a = xy[0], b = xy[xy.length - 1];
+  let len = 0;
+  for (let i = 1; i < xy.length; i++) len += Math.hypot(xy[i].x - xy[i - 1].x, xy[i].y - xy[i - 1].y);
+  const ex = b.x - a.x, ey = b.y - a.y;
+  if (Math.hypot(ex, ey) > len * 0.1) return; // 大きすぎるずれは直さない（途中で何か起きた周）
+  const span = (b.p - a.p) || 1;
+  for (const p of xy) { const k = (p.p - a.p) / span; p.x -= ex * k; p.y -= ey * k; }
+}
+const lapClock = (o, d) => o && o.t0 != null ? d.SessionTime - o.t0 : d.LapCurrentLapTime;
 
 // 距離 p（0〜1）を通過した時刻を点列から線形補間。未到達なら null
 function timeAt(pts, p) {
@@ -498,19 +541,32 @@ const sumSec = (m, s) => {
 };
 
 function onFrame(d) {
+  const pd = S.d;
   S.d = d;
+  // SessionTime が巻き戻った = 新しいセッション。周番号も 0/1 からやり直しになるので自分の記録を消す
+  if (pd && d.SessionTime < pd.SessionTime - 1) resetOwn();
+  const cross = pd && pd.IsOnTrack && d.IsOnTrack ? lineCross(pd, d) : null;
   if (d.Lap !== S.curLap) {
     S.curLap = d.Lap;
-    lapObj(d.Lap).fuelStart = d.FuelLevel;
-    for (const k of [...S.laps.keys()])
-      if (k < d.Lap - 40 && !(S.best && S.best.lap === k)) S.laps.delete(k);
+    // 周番号は garage へのリセットやセッション切替で再利用されるので、毎回新しい周として作り直す
+    const o = { pts: [], fuelStart: d.FuelLevel, top: 0, t0: null, fromLine: false };
+    if (cross != null) { o.t0 = cross; o.fromLine = true; }
+    else if (d.LapCurrentLapTime > 0) o.t0 = d.SessionTime - d.LapCurrentLapTime; // 途中から開いたとき
+    S.laps.set(d.Lap, o);
+    for (const k of [...S.laps.keys()]) if (k < d.Lap - 40) S.laps.delete(k);
   }
   const o = lapObj(d.Lap);
+  // 周番号がラインより少し先に変わった場合: ライン手前の点を捨てて、ラインからやり直す
+  if (cross != null && !o.fromLine) { o.pts = []; o.t0 = cross; o.fromLine = true; }
   const kmh = d.Speed * 3.6;
   if (d.IsOnTrack && d.LapDistPct >= 0) {
     const prev = o.pts[o.pts.length - 1];
-    if (!prev || d.LapDistPct > prev.p)
-      o.pts.push({ p: d.LapDistPct, t: d.LapCurrentLapTime, s: kmh, th: d.Throttle, br: d.Brake, la: d.Lat, lo: d.Lon });
+    if (!prev || (d.LapDistPct > prev.p && d.LapDistPct - prev.p < 0.2)) {
+      // LapCurrentLapTime はラインを越えてから 1〜2 秒遅れて 0 に戻るので、時間は自前で測る
+      const xy = posOf(d);
+      o.pts.push({ p: d.LapDistPct, t: lapClock(o, d), s: kmh, th: d.Throttle, br: d.Brake,
+                   x: xy ? xy[0] : null, y: xy ? xy[1] : null });
+    }
     o.top = Math.max(o.top, kmh);
   }
   // 周回完了（LapLastLapTime が更新されたら前の周を確定）
@@ -521,7 +577,8 @@ function onFrame(d) {
       const n = d.Lap - 1, lo = S.laps.get(n);
       const used = lo && lo.fuelStart != null ? lo.fuelStart - d.FuelLevel : null;
       // 周の最初から最後まで記録できた周だけセクターを計算
-      const full = lo && lo.pts.length > 30 && lo.pts[0].p < 0.03 && lo.pts[lo.pts.length - 1].p > 0.97;
+      const full = lo && lo.fromLine && lo.pts.length > 30 && lo.pts[0].p < 0.03 && lo.pts[lo.pts.length - 1].p > 0.97;
+      if (full) closeLoop(lo.pts);
       const mini = full ? miniTimes(lo.pts, d.LapLastLapTime) : null;
       const secs = mini ? [0, 1, 2].map(s => sumSec(mini, s)) : [null, null, null];
       const secPb = secs.map((v, i) => v != null && v < S.secBest[i]);
@@ -529,8 +586,8 @@ function onFrame(d) {
       if (mini) mini.forEach((v, i) => { if (v != null) S.miniBest[i] = Math.min(S.miniBest[i], v); });
       const pb = !S.best || d.LapLastLapTime < S.best.time;
       S.done.push({ lap: n, time: d.LapLastLapTime, fuel: used > 0 ? used : null, top: lo ? lo.top : null,
-                    mini, secs, secPb, pb });
-      if (pb) S.best = { lap: n, time: d.LapLastLapTime };
+                    mini, secs, secPb, pb, o: lo });
+      if (pb) S.best = { lap: n, time: d.LapLastLapTime, o: lo };
       renderLaps();
     }
   }
@@ -572,9 +629,9 @@ function fit(c) {
   return [x, r.width, r.height];
 }
 function refLap() {
-  if (S.best) { const o = S.laps.get(S.best.lap); if (o && o.pts.length > 30) return { o, name: `Best lap (L${S.best.lap})` }; }
+  if (S.best) { const o = S.best.o; if (o && o.pts.length > 30) return { o, name: `Best lap (L${S.best.lap})` }; }
   const last = S.done[S.done.length - 1];
-  if (last) { const o = S.laps.get(last.lap); if (o && o.pts.length > 30) return { o, name: `Last lap (L${last.lap})` }; }
+  if (last) { const o = last.o; if (o && o.pts.length > 30) return { o, name: `Last lap (L${last.lap})` }; }
   return null;
 }
 // F1 の配色: 紫 = セッション最速, 緑 = 自己ベスト更新 / 前周より速い, 黄 = 遅い
@@ -630,7 +687,7 @@ function render() {
   db.style.left = dl > 0 ? '50%' : (50 - w) + '%';
 
   // lap times
-  $('tCur').textContent = fmt(d.LapCurrentLapTime);
+  $('tCur').textContent = fmt(lapClock(S.laps.get(d.Lap), d));
   $('tLast').textContent = fmt(d.LapLastLapTime);
   $('tBest').textContent = fmt(d.LapBestLapTime);
   renderSectors(d);
@@ -668,7 +725,7 @@ function render() {
 let secKey = '';
 function renderSectors(d) {
   const o = S.laps.get(d.Lap);
-  const ok = o && o.pts.length && o.pts[0].p < 0.03;
+  const ok = o && o.fromLine && o.pts.length && o.pts[0].p < 0.03;
   const m = ok ? miniTimes(o.pts) : Array(MINI).fill(null);
   const prev = S.done.length ? S.done[S.done.length - 1] : null;
   const now = Math.min(MINI - 1, Math.floor(clamp(d.LapDistPct) * MINI));
@@ -679,7 +736,7 @@ function renderSectors(d) {
     if (v != null) return [colorOf(v, S.secBest[s], prev ? prev.secs[s] : null), fmtS(v)];
     if (s === curSec && ok) {
       const t0 = timeAt(o.pts, s / SEC);
-      return ['run', t0 != null ? fmtS(Math.max(0, d.LapCurrentLapTime - t0)) : '--.---'];
+      return ['run', t0 != null ? fmtS(Math.max(0, lapClock(o, d) - t0)) : '--.---'];
     }
     return ['', '--.---'];
   });
@@ -792,20 +849,20 @@ function drawMap(ref, d) {
   if (w < 30 || h < 30) return;
   const cur = S.laps.get(d.Lap);
   const outline = ref ? ref.o.pts : (cur ? cur.pts : []);
-  const pts = [...outline, ...(cur ? cur.pts : [])].filter(p => p.la);
+  const pts = [...outline, ...(cur ? cur.pts : [])].filter(p => p.x != null);
   if (pts.length < 2) {
     x.fillStyle = C.mute; x.font = `600 14px ${FONT}`; x.textAlign = 'center';
     x.fillText('Track map appears once you start driving', w / 2, h / 2); x.textAlign = 'left';
     return;
   }
-  const k = Math.cos(pts[0].la * Math.PI / 180);
+  const fx = S.flip ? -1 : 1; // 左右反転（向きの符号が合わないコースや好み用）
   let a = Infinity, b = -Infinity, c = Infinity, e = -Infinity;
-  for (const p of pts) { const X = p.lo * k; a = Math.min(a, X); b = Math.max(b, X); c = Math.min(c, p.la); e = Math.max(e, p.la); }
+  for (const p of pts) { const X = p.x * fx; a = Math.min(a, X); b = Math.max(b, X); c = Math.min(c, p.y); e = Math.max(e, p.y); }
   const pad = 24, dx = (b - a) || 1e-9, dy = (e - c) || 1e-9;
   const s = Math.min((w - 2 * pad) / dx, (h - 2 * pad) / dy);
   const ox = (w - dx * s) / 2, oy = (h - dy * s) / 2;
-  const T = p => [ox + (p.lo * k - a) * s, h - oy - (p.la - c) * s];
-  const path = arr => { x.beginPath(); arr.forEach((p, i) => { const [X, Y] = T(p); i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); };
+  const T = p => [ox + (p.x * fx - a) * s, h - oy - (p.y - c) * s];
+  const path = arr => { x.beginPath(); arr.filter(p => p.x != null).forEach((p, i) => { const [X, Y] = T(p); i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); };
 
   x.lineCap = 'round'; x.lineJoin = 'round';
   // コース外形（参照周）: 白い縁取り + 暗い路面
@@ -815,15 +872,16 @@ function drawMap(ref, d) {
   if (outline.length > 30) {
     for (let sct = 1; sct < SEC; sct++) {
       const p = outline.find(q => q.p >= sct / SEC);
-      if (!p || !p.la) continue;
+      if (!p || p.x == null) continue;
       const [X, Y] = T(p);
       x.fillStyle = C.fg; x.font = `10px ${WIDE}`; x.fillText(`S${sct + 1}`, X + 10, Y - 8);
       x.fillStyle = C.mute; x.beginPath(); x.arc(X, Y, 3.5, 0, Math.PI * 2); x.fill();
     }
   }
   // スタート/フィニッシュ（チェッカー）
-  if (outline.length) {
-    const [X, Y] = T(outline[0]);
+  const o0 = outline.find(p => p.x != null);
+  if (o0) {
+    const [X, Y] = T(o0);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
       x.fillStyle = (i + j) % 2 ? '#111' : C.fg; x.fillRect(X - 4 + j * 4, Y - 8 + i * 4, 4, 4);
     }
@@ -833,13 +891,15 @@ function drawMap(ref, d) {
     x.lineWidth = 4;
     for (let i = 1; i < cur.pts.length; i++) {
       const p = cur.pts[i], q = cur.pts[i - 1];
+      if (p.x == null || q.x == null) continue;
       x.strokeStyle = p.br > 0.05 ? C.brk : p.th > 0.6 ? C.thr : '#9a9aab';
       const [X1, Y1] = T(q), [X2, Y2] = T(p);
       x.beginPath(); x.moveTo(X1, Y1); x.lineTo(X2, Y2); x.stroke();
     }
   }
-  if (d.Lat) {
-    const [X, Y] = T({ la: d.Lat, lo: d.Lon });
+  const me = posOf(d);
+  if (me && d.IsOnTrack) {
+    const [X, Y] = T({ x: me[0], y: me[1] });
     x.fillStyle = C.fg; x.beginPath(); x.arc(X, Y, 8, 0, Math.PI * 2); x.fill();
     x.strokeStyle = C.red; x.lineWidth = 3.5; x.stroke();
   }
@@ -1328,6 +1388,12 @@ document.addEventListener('pointerup', endDrag);
 document.addEventListener('pointercancel', () => endDrag(null));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') setEditing(false); });
 
+$('flipMap').addEventListener('click', () => {
+  S.flip = !S.flip;
+  localStorage.setItem('irdash.flip', S.flip ? '1' : '0');
+  $('flipMap').classList.toggle('on', S.flip);
+});
+$('flipMap').classList.toggle('on', S.flip);
 applyLayout();
 setView();
 
