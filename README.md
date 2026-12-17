@@ -41,7 +41,7 @@ Install `cloudflared` as well (on Windows: `winget install Cloudflare.cloudflare
 Double-click **`start.cmd`**. It starts the relay server, opens the Cloudflare tunnel and starts the collector, all in one window:
 
 - New secrets (`COLLECTOR_TOKEN`, `VIEW_KEY`) are made on every start.
-- The share URL (`https://xxxx.trycloudflare.com/?key=...`) is printed, copied to the clipboard and saved to `logs/share-url.txt`. A new tunnel can take up to a minute before the URL opens; the window tells you when it is online.
+- The share URL (`https://xxxx.trycloudflare.com/?key=...`) is printed, copied to the clipboard and saved to `logs/share-url.txt`. A new tunnel can take up to a minute before the URL opens. Wait about 30 s after "Tunnel is connected" before opening it: opening it too early gives "Server not found", and that answer is remembered for a while.
 - Your own browser opens the local page (`http://127.0.0.1:8080/?key=...`), which works right away without waiting for the tunnel.
 - CSV recordings go to `recordings/`; server and tunnel logs go to `logs/`.
 - Press **Ctrl+C** or close the window to stop everything.

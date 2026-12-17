@@ -96,10 +96,10 @@ try {
     Write-Host "  $share" -ForegroundColor Yellow
     Write-Host ''
 
-    # The URL is printed before the tunnel is actually connected. Opening the browser too early
-    # shows "Server not found", and the browser and Windows then remember that failure for
-    # minutes. Wait until cloudflared says a connection is registered, then until the hostname
-    # resolves on a public DNS server (asked directly, so the local cache does not remember a miss).
+    # The URL is printed before the tunnel is actually connected. Do NOT look the hostname up
+    # while waiting: a lookup that comes too early gets a "does not exist" answer, and DNS
+    # servers (the home router, 1.1.1.1, ...) then remember that answer for many minutes,
+    # so the URL keeps failing long after the tunnel is up. Wait for cloudflared instead.
     Write-Host '  Waiting for the tunnel to connect...' -NoNewline
     $registered = $false
     for ($i = 0; $i -lt 60 -and -not $cf.HasExited; $i++) {
@@ -108,29 +108,14 @@ try {
         Write-Host '.' -NoNewline
     }
     Write-Host ''
-    if (-not $registered) {
+    if ($registered) {
+        Write-Host '  Tunnel is connected. Give it ~30 s before opening the shared URL.' -ForegroundColor Green
+        Write-Host '  (Opening it too early gives "Server not found", which then sticks for a while.)'
+    } else {
         Write-Host '  cloudflared has not connected to Cloudflare yet. Last log lines:' -ForegroundColor Yellow
         (Read-CfLog) -split "`n" | Where-Object { $_ -match 'ERR|WRN|error' } | Select-Object -Last 8 |
             ForEach-Object { Write-Host "    $_" }
         Write-Host '  The dashboard still works locally; the shared URL starts working once the tunnel connects.'
-    } else {
-        $tunnelHost = ([uri]$url).Host
-        $resolved = $false
-        for ($i = 0; $i -lt 20 -and -not $resolved; $i++) {
-            foreach ($dns in '1.1.1.1', '8.8.8.8') {
-                try {
-                    Resolve-DnsName $tunnelHost -Server $dns -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop | Out-Null
-                    $resolved = $true
-                    break
-                } catch {}
-            }
-            if (-not $resolved) { Start-Sleep -Seconds 1 }
-        }
-        if ($resolved) {
-            Write-Host '  Tunnel is online. The shared URL works now.' -ForegroundColor Green
-        } else {
-            Write-Host '  Tunnel is connected; the shared URL may need another minute before it opens.' -ForegroundColor Yellow
-        }
     }
     # Open the local page in this PC's browser: it works even before the tunnel is up.
     # Share the tunnel URL above with the others.
