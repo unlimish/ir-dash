@@ -88,9 +88,35 @@ try {
     Write-Host ''
     Write-Host '  Share this URL (copied to clipboard):' -ForegroundColor Cyan
     Write-Host "  $share" -ForegroundColor Yellow
-    Write-Host '  (A new tunnel can take ~10-30 s before it opens.)'
     Write-Host ''
-    Start-Process $share
+
+    # A new quick tunnel's hostname takes a while to appear in DNS. Opening the browser
+    # too early shows "Server not found", and the browser and Windows then remember that
+    # failure for minutes. So ask a public DNS server directly (this bypasses the local
+    # cache, which would otherwise remember the failure too) and open the page once it resolves.
+    $tunnelHost = ([uri]$url).Host
+    Write-Host '  Waiting for the tunnel to come online...' -NoNewline
+    $online = $false
+    for ($i = 0; $i -lt 90 -and -not $cf.HasExited; $i++) {
+        try {
+            Resolve-DnsName $tunnelHost -Server 1.1.1.1 -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop | Out-Null
+            $online = $true
+            break
+        } catch {
+            Start-Sleep -Seconds 1
+            Write-Host '.' -NoNewline
+        }
+    }
+    Write-Host ''
+    if ($online) {
+        Start-Sleep -Seconds 3
+        Write-Host '  Tunnel is online. Opening the dashboard.' -ForegroundColor Green
+        Start-Process $share
+    } else {
+        Write-Host '  The tunnel is taking longer than usual. Open the URL above in a minute.' -ForegroundColor Yellow
+        Write-Host '  If the browser says "Server not found", wait a little and reload.'
+    }
+    Write-Host ''
 
     # 3. Collector in the foreground; CSVs go to .\recordings
     Push-Location $rec
