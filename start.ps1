@@ -57,15 +57,15 @@ try {
     Write-Host 'Opening Cloudflare tunnel...'
     $cfLog = "$logs\cloudflared.log"
     Remove-Item $cfLog -ErrorAction SilentlyContinue
-    $cf = Start-Process -FilePath $cloudflared -ArgumentList "tunnel --url http://127.0.0.1:$port" `
+    # http2 (TCP 443) instead of QUIC (UDP 7844): many home routers and ISPs block the UDP port,
+    # which makes cloudflared spend a long time retrying before it falls back
+    $cf = Start-Process -FilePath $cloudflared -ArgumentList "tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:$port" `
         -NoNewWindow -PassThru `
         -RedirectStandardOutput "$logs\cloudflared.out.log" -RedirectStandardError $cfLog
 
-    $url = $null
-    for ($i = 0; $i -lt 120 -and -not $url -and -not $cf.HasExited; $i++) {
-        Start-Sleep -Milliseconds 500
-        # cloudflared keeps the log open for writing, so open it with FileShare.ReadWrite
-        # ([IO.File]::ReadAllText fails on a file another process is writing to)
+    # cloudflared keeps the log open for writing, so open it with FileShare.ReadWrite
+    # ([IO.File]::ReadAllText fails on a file another process is writing to)
+    function Read-CfLog {
         $text = ''
         foreach ($f in $cfLog, "$logs\cloudflared.out.log") {
             try {
@@ -73,7 +73,13 @@ try {
                 try { $text += (New-Object IO.StreamReader($fs)).ReadToEnd() } finally { $fs.Dispose() }
             } catch {}
         }
-        $m = [regex]::Match($text, 'https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com')
+        $text
+    }
+
+    $url = $null
+    for ($i = 0; $i -lt 120 -and -not $url -and -not $cf.HasExited; $i++) {
+        Start-Sleep -Milliseconds 500
+        $m = [regex]::Match((Read-CfLog), 'https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com')
         if ($m.Success) { $url = $m.Value }
     }
     if (-not $url) {
@@ -90,32 +96,45 @@ try {
     Write-Host "  $share" -ForegroundColor Yellow
     Write-Host ''
 
-    # A new quick tunnel's hostname takes a while to appear in DNS. Opening the browser
-    # too early shows "Server not found", and the browser and Windows then remember that
-    # failure for minutes. So ask a public DNS server directly (this bypasses the local
-    # cache, which would otherwise remember the failure too) and open the page once it resolves.
-    $tunnelHost = ([uri]$url).Host
-    Write-Host '  Waiting for the tunnel to come online...' -NoNewline
-    $online = $false
-    for ($i = 0; $i -lt 90 -and -not $cf.HasExited; $i++) {
-        try {
-            Resolve-DnsName $tunnelHost -Server 1.1.1.1 -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop | Out-Null
-            $online = $true
-            break
-        } catch {
-            Start-Sleep -Seconds 1
-            Write-Host '.' -NoNewline
-        }
+    # The URL is printed before the tunnel is actually connected. Opening the browser too early
+    # shows "Server not found", and the browser and Windows then remember that failure for
+    # minutes. Wait until cloudflared says a connection is registered, then until the hostname
+    # resolves on a public DNS server (asked directly, so the local cache does not remember a miss).
+    Write-Host '  Waiting for the tunnel to connect...' -NoNewline
+    $registered = $false
+    for ($i = 0; $i -lt 60 -and -not $cf.HasExited; $i++) {
+        if ((Read-CfLog) -match 'Registered tunnel connection') { $registered = $true; break }
+        Start-Sleep -Seconds 1
+        Write-Host '.' -NoNewline
     }
     Write-Host ''
-    if ($online) {
-        Start-Sleep -Seconds 3
-        Write-Host '  Tunnel is online. Opening the dashboard.' -ForegroundColor Green
-        Start-Process $share
+    if (-not $registered) {
+        Write-Host '  cloudflared has not connected to Cloudflare yet. Last log lines:' -ForegroundColor Yellow
+        (Read-CfLog) -split "`n" | Where-Object { $_ -match 'ERR|WRN|error' } | Select-Object -Last 8 |
+            ForEach-Object { Write-Host "    $_" }
+        Write-Host '  The dashboard still works locally; the shared URL starts working once the tunnel connects.'
     } else {
-        Write-Host '  The tunnel is taking longer than usual. Open the URL above in a minute.' -ForegroundColor Yellow
-        Write-Host '  If the browser says "Server not found", wait a little and reload.'
+        $tunnelHost = ([uri]$url).Host
+        $resolved = $false
+        for ($i = 0; $i -lt 20 -and -not $resolved; $i++) {
+            foreach ($dns in '1.1.1.1', '8.8.8.8') {
+                try {
+                    Resolve-DnsName $tunnelHost -Server $dns -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop | Out-Null
+                    $resolved = $true
+                    break
+                } catch {}
+            }
+            if (-not $resolved) { Start-Sleep -Seconds 1 }
+        }
+        if ($resolved) {
+            Write-Host '  Tunnel is online. The shared URL works now.' -ForegroundColor Green
+        } else {
+            Write-Host '  Tunnel is connected; the shared URL may need another minute before it opens.' -ForegroundColor Yellow
+        }
     }
+    # Open the local page in this PC's browser: it works even before the tunnel is up.
+    # Share the tunnel URL above with the others.
+    Start-Process "http://127.0.0.1:$port/?key=$($env:VIEW_KEY)"
     Write-Host ''
 
     # 3. Collector in the foreground; CSVs go to .\recordings
